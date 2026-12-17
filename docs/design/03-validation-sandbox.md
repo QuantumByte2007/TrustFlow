@@ -1,0 +1,290 @@
+# Validation: sandbox, web terminal, MCP tools and agents
+
+## 1. Two modes, one tool layer
+
+A **session** runs one approved campaign in one disposable **sandbox container**. The technician sees the session
+in a **web terminal**. The difference between the two modes is only *who decides the next step*.
+
+| | Agentic mode | Manual mode |
+| --- | --- | --- |
+| Who decides the next step | The red-team agent | The technician |
+| What the terminal shows | Every tool call and its output, live, plus the agent's short reasoning (dimmed) | The console prompt, the technician's commands and their output |
+| Can the technician type? | No: read-only. One **Stop** button | Yes: console commands only (section 4) |
+| Who runs the tools | The agent, through MCP | The console, through MCP |
+| Scope check, evidence, kill switch | MCP server | MCP server (the same code) |
+
+```mermaid
+flowchart LR
+    subgraph agentic[Agentic mode]
+        agent[Red-team agent] -- "MCP tool call" --> mcp1
+    end
+    subgraph manual[Manual mode]
+        human[Technician types<br/>launch T1611] --> console[Console] -- "MCP tool call" --> mcp1
+    end
+    mcp1[MCP server<br/>scope guard + evidence] --> tools[kubescape, kubehound,<br/>stratus, kit, kubectl]
+    tools --> cluster[(Sandbox cluster)]
+    mcp1 -- "events" --> term[Web terminal]
+```
+
+## 2. Inside the sandbox container
+
+```mermaid
+flowchart TB
+    subgraph container[sandbox container - one per session]
+        console["console<br/>restricted shell on a PTY"]
+        mcp["MCP server<br/>tools + scope guard + evidence"]
+        policy[/"session policy<br/>signed by core, read-only"/]
+        creds[/"short-lived kubeconfig<br/>scoped to the campaign"/]
+        bins["tool binaries<br/>kubectl, kubescape, kubehound, stratus, kit scripts"]
+        console -- "stdio MCP" --> mcp
+        mcp --> bins
+        mcp --> policy
+        bins --> creds
+    end
+    gw["core: terminal gateway"] <-->|PTY attach| console
+    ag["agent-runtime"] -- "HTTP MCP + session token" --> mcp
+    mcp -- "events" --> redis[("redis stream<br/>session:id")]
+    bins --> target[(Sandbox cluster)]
+```
+
+### Hardening
+
+| Control | Value |
+| --- | --- |
+| User | Non-root, no `sudo` |
+| File system | Read-only root; one writable `/work` volume that dies with the container |
+| Privileges | `--cap-drop=ALL`, `no-new-privileges`, default seccomp profile |
+| Docker socket | Never mounted |
+| Network | Session network: egress only to the sandbox cluster's API and the scope's CIDRs |
+| Resources | CPU and memory limits; a hard time-to-live equal to the campaign expiry |
+| Credentials | Issued at start from the connection's federated auth, scoped to the campaign, expiring with it |
+| Secrets in output | Replaced by fingerprints (name, length, SHA-256 prefix) before any event leaves the container |
+
+## 3. MCP tool catalog
+
+The MCP server only **lists** the tools the session policy allows: the agent cannot call what it cannot see.
+
+| Tool | Wraps | Live? | Evidence written |
+| --- | --- | --- | --- |
+| `kubescape_scan(namespaces)` | `kubescape scan` | no | Report stored, summary returned; feeds discovery |
+| `kubehound_ingest()` | KubeHound collector | no | Graph dump stored; feeds discovery |
+| `kubehound_query(name)` | Predefined KubeHound queries | no | Query and result size |
+| `attack_resolve(attack_id)` | Stratus metadata | no | None (lookup) |
+| `stratus_list(platform)` | `stratus list` | no | None (lookup) |
+| `stratus_show(technique)` | `stratus show` | no | None (lookup) |
+| `stratus_warmup(technique)` | `stratus warmup` | yes | Resources created |
+| `stratus_detonate(technique)` | `stratus detonate` | yes | Command, output excerpt, coded verdict |
+| `stratus_cleanup(technique)` | `stratus cleanup` | yes | Resources removed |
+| `kit_run_check(check_id)` | The existing PoC kit scripts (`playbook.yaml`) | per check | Verdict per result label, as today |
+| `kubectl_get(kind, namespace)` | `kubectl get` | no | Command and object count |
+| `session_status()` | Session state | no | None |
+
+Every call goes through the same pipeline in the MCP server: **session active? → tool allowed? → arguments in
+scope? → live allowed? → run with timeout → redact secrets → compute verdict → publish events → return result.**
+
+## 4. The console (manual mode)
+
+The web terminal in manual mode shows a TrustFlow console, not a raw shell. Each command becomes one MCP tool call.
+
+| Command | Does |
+| --- | --- |
+| `help` | List commands |
+| `techniques [tactic]` | List the techniques this campaign allows, with their ATT&CK ids |
+| `show <id>` | Describe a technique: what it does, what it creates, how it is cleaned up |
+| `launch <ATT&CK id or technique> [--live]` | Resolve, warm up, detonate, check, report the verdict |
+| `cleanup [technique or all]` | Revert what was created |
+| `scan kubescape [namespaces]` | Run a scan; the result can be loaded into the graph |
+| `hound <query>` | Run a predefined KubeHound query |
+| `check <check id>` | Run a kit check from the playbook |
+| `status` | Session state, time left, what is still warmed up |
+| `exit` | Clean up and close the session |
+
+**ATT&CK id resolution.** `launch` accepts an ATT&CK id (for example `T1611`) or a technique name
+(`k8s.privilege-escalation.privileged-pod`). An ATT&CK id can match zero, one or several techniques:
+
+- none allowed in this campaign: refused, with the list of allowed ones;
+- one: it runs;
+- several: the console lists them and asks the technician to pick one.
+
+The mapping comes from the techniques' metadata (Stratus publishes its ATT&CK mapping), not from a hand-written
+table. Note that many ATT&CK ids have no Kubernetes technique at all: `T1010` (Application Window Discovery),
+for example, is a desktop technique and would be refused.
+
+**Raw shell.** Not offered. A full shell would bypass the scope guard and the evidence. If one is ever needed,
+it should be a separate, admin-only, recorded "break-glass" session (open question Q3).
+
+## 5. Agents
+
+### Roles
+
+| Agent | Job | Tools it gets |
+| --- | --- | --- |
+| **Recon** | Refresh what is known: scan, ingest, query | `kubescape_scan`, `kubehound_*`, `kubectl_get` |
+| **Validator** | Prove or refute each hop of the campaign's paths | Campaign's `stratus_*`, `kit_run_check`, `attack_resolve`, `kubectl_get` |
+| **Reporter** | Draft the finding text from the evidence | None: reads evidence, writes a draft for a human to publish |
+
+### The loop
+
+1. The agent receives the campaign: paths, hops, allowed techniques, budget.
+2. It asks the LLM for the next step, offering only the tools the MCP server lists.
+3. It calls the tool through MCP. The result (redacted, verdict included) goes back to the LLM.
+4. It repeats until every hop has a verdict, the budget runs out, or the session is cancelled.
+5. It always ends with `stratus_cleanup` for anything warmed up.
+
+### Guardrails
+
+| Risk | Control |
+| --- | --- |
+| The agent goes out of scope | It cannot: the MCP server checks every call, the agent has no other way out (network) |
+| The agent loops or wanders | Budget: maximum steps, maximum time, maximum calls per tool |
+| The agent claims a path is proven | It cannot: verdicts come from the tools' coded pass conditions |
+| Prompt injection from cluster data (a pod annotation saying "ignore previous instructions") | Tool output is passed as data, clearly delimited; the agent has no tool that the injection could misuse beyond the campaign's scope |
+| Small local models call tools badly | Few tools per agent, strict argument schemas, invalid calls rejected and counted against the budget |
+| Nobody watches | A session cannot start without an approved campaign; Stop is always available; the campaign expiry is a hard stop |
+
+### LLM
+
+The agents call the LLM through an `LLMProvider` port. The first adapter is **Ollama** (`/api/chat` with tool
+definitions). Pick a local model that supports tool calling. Another provider can replace it later without changing
+the agents.
+
+## 6. Session lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Requested
+    Requested --> Provisioning : campaign approved and not expired
+    Requested --> Rejected : no valid approval
+    Provisioning --> Ready : container up, policy and credentials loaded
+    Provisioning --> Failed : container did not start
+    Ready --> Running : agent started or first console command
+    Running --> Stopping : Stop pressed
+    Running --> Stopping : campaign expired
+    Running --> Stopping : agent finished or out of budget
+    Running --> Stopping : scope violation
+    Ready --> Stopping : exit or Stop
+    Stopping --> CleaningUp : agent cancelled, token revoked, processes killed
+    CleaningUp --> Closed : resources reverted, container removed
+    CleaningUp --> NeedsAttention : cleanup failed
+    Rejected --> [*]
+    Failed --> [*]
+    Closed --> [*]
+    NeedsAttention --> [*]
+```
+
+`NeedsAttention` means something created in the sandbox cluster could not be removed: the UI lists it and the
+technician cleans it up by hand.
+
+## 7. Sequences
+
+### 7.1 Agentic run, watched live
+
+```mermaid
+sequenceDiagram
+    actor T as Technician
+    participant UI as Web terminal
+    participant V as core: validation
+    participant G as core: governance
+    participant P as Docker
+    participant A as agent-runtime
+    participant M as MCP server
+    participant L as Ollama
+    participant R as redis stream
+
+    T->>UI: Start agentic session for campaign C
+    UI->>V: POST /sessions (C, agentic)
+    V->>G: session policy for C
+    G-->>V: signed policy (scope, tools, expiry)
+    V->>P: create sandbox container with policy
+    P-->>V: container running
+    V->>A: start validator agent (session, MCP url, token)
+    UI->>V: WebSocket subscribe (session)
+    loop until every hop has a verdict, or stop
+        A->>L: chat (campaign, history, tools)
+        L-->>A: call stratus_detonate(privileged-pod)
+        A->>M: tools/call stratus_detonate
+        M->>M: check policy, run, redact, compute verdict
+        M->>R: ToolCallStarted, ToolOutput, ToolCallFinished
+        R-->>V: events
+        V-->>UI: stream lines to the terminal
+        M-->>A: result with verdict
+    end
+    A->>M: tools/call stratus_cleanup
+    A-->>V: agent finished
+    V->>P: remove container
+    V-->>UI: session closed
+```
+
+### 7.2 Manual launch
+
+```mermaid
+sequenceDiagram
+    actor T as Technician
+    participant UI as Web terminal
+    participant GW as core: terminal gateway
+    participant C as console
+    participant M as MCP server
+    participant R as redis stream
+
+    T->>UI: types launch T1611
+    UI->>GW: keystrokes over WebSocket
+    GW->>C: PTY input
+    C->>M: tools/call attack_resolve(T1611)
+    M-->>C: 2 allowed techniques
+    C-->>T: which one? 1 privileged-pod, 2 hostpath-volume
+    T->>C: 1
+    C->>M: tools/call stratus_warmup(privileged-pod)
+    C->>M: tools/call stratus_detonate(privileged-pod)
+    M->>R: events and evidence
+    M-->>C: verdict holds
+    C-->>T: edge e09 holds, evidence ev-0042
+```
+
+### 7.3 Stop (kill switch)
+
+```mermaid
+sequenceDiagram
+    actor T as Technician
+    participant V as core: validation
+    participant A as agent-runtime
+    participant M as MCP server
+    participant P as Docker
+
+    T->>V: POST /sessions/S/stop
+    V->>V: state Stopping, revoke session token
+    par cancel the agent
+        V->>A: cancel S
+    and refuse further calls
+        V->>M: revoked
+        M-->>M: every new call returns session revoked
+    end
+    V->>P: exec stratus cleanup for warmed techniques
+    alt cleanup ok
+        V->>P: kill and remove container
+        V-->>T: Closed
+    else cleanup failed
+        V->>P: kill and remove container
+        V-->>T: NeedsAttention with the list of leftovers
+    end
+```
+
+The stop does not rely on the agent cooperating: even if the agent ignores the cancel, the MCP server refuses its
+calls and the container is killed.
+
+## 8. Approval of a campaign
+
+Today a live run is approved by typing `--approved-by <name>`, which anyone can do. In the new design the approver
+logs into the web UI and approves the campaign there. Governance stores a **campaign approval**: who approved, when,
+which paths, techniques, namespaces, live or not, and an expiry. At session start, core turns it into a **session
+policy**, signs it, and mounts it read-only into the container. The MCP server checks the signature and enforces
+the policy. An agent never holds the approver role (already enforced in `team.yaml`).
+
+## 9. Open questions
+
+| # | Question |
+| --- | --- |
+| Q1 | When a validation result conflicts with an earlier one (validated vs refuted), which wins? Proposal: the latest exercised result |
+| Q2 | Is one campaign approval enough for an agentic session that runs several live techniques, or must each live step be approved? Proposal: one approval per campaign, with an explicit technique list |
+| Q3 | Do we ever offer a raw shell? Proposal: no, until a real need appears |
+| Q4 | Which Ollama model? Needs tool calling; test two or three on the kind test bench and keep the one that follows the tool schemas best |
+| Q5 | Sandbox target for development: a local `kind` cluster (fast, free) before the EKS sandbox |

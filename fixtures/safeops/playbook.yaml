@@ -1,0 +1,130 @@
+# Which PoC-kit check proves which edge of fixtures/safeops/graph.yaml.
+# label = the exact edge text the kit writes in evidence/<run>/results.tsv.
+# exercised: the check performs the step (holds -> validated, blocked -> refuted); supporting: evidence only.
+schemaVersion: trustflow.io/v1alpha1
+name: safeops-poc
+graph: safeops-review-2026-12-15
+kit: safeops-poc
+checks:
+  - id: preflight
+    script: 00_preflight.sh
+    title: Configuration facts the paths depend on
+    mode: read
+    dryRunSafe: true
+    technique: trustflow.check.config-read
+    namespaces: [tiko, argocd, observability, db-setup]
+    results:
+      - {label: "A-2 Keycloak start-dev", edges: [e02], strength: supporting, passCondition: "Keycloak container args contain start-dev"}
+      - {label: "B-1 Argo default project", edges: [e08], strength: supporting, passCondition: "Applications use project default and targetRevision HEAD"}
+      - {label: "B-2 PSA privileged namespaces", edges: [e09], strength: supporting, passCondition: "a namespace Argo deploys to enforces PSA privileged"}
+      - {label: "B-4 single Secret bundle", edges: [e12, e13, e14], strength: supporting, passCondition: "tiko-secrets holds the context key, platform client secret and DB passwords"}
+      - {label: "C-1 NetworkPolicy CIDR contains pod IPs", edges: [e06], strength: supporting, passCondition: "an allow rule's CIDR contains the pod subnets"}
+      - {label: "D-2 db-setup Pod Identity persists", edges: [e21], strength: supporting, passCondition: "Pod Identity association for db-setup/db-setup exists"}
+  - id: F1
+    script: 01_f1_free_org_admin.sh
+    title: Free ORG_ADMIN on a paid plan
+    mode: live
+    dryRunSafe: false
+    technique: app.payment.test-mode-checkout
+    results:
+      - {label: "F1 signup", edges: [e04], passCondition: "public signup accepted without credentials"}
+      - {label: "F1 verify", edges: [e04], strength: supporting, passCondition: "verification link received"}
+      - {label: "F1 free paid plan", edges: [e04, e05], passCondition: "organization ACTIVE on a paid plan after a Stripe test card; caller is ORG_ADMIN"}
+  - id: A
+    script: 02_a_keycloak_master.sh
+    title: Keycloak master realm from the Internet
+    mode: live
+    dryRunSafe: true
+    technique: identity.keycloak.master-console
+    gates: {ALLOW_KEYCLOAK_WRITE_TESTS: "yes"}
+    results:
+      - {label: "A-1 master console public", edges: [e01, e02], passCondition: "admin console and master realm served on the public host"}
+      - {label: "A-3 no lockout on master", edges: [e03], strength: supporting, passCondition: "canary user not locked after 20 failed logins (a guessable password is still a precondition)"}
+  - id: B5a
+    script: 03_b5a_platform_client.sh
+    title: What PLATFORM_CLIENT_SECRET can do in realm tiko
+    mode: live
+    dryRunSafe: true
+    technique: identity.keycloak.client-privileges
+    namespaces: [tiko]
+    gates: {ALLOW_KEYCLOAK_WRITE_TESTS: "yes"}
+    results:
+      - {label: "B-5a manage-clients granted", edges: [e16], strength: supporting, passCondition: "service account holds manage-users and manage-clients"}
+      - {label: "B-5a reset any user's password", edges: [e16], passCondition: "password of a canary user reset with the client's token"}
+      - {label: "B-5a add redirect URI to frontend", edges: [e16], passCondition: "redirect URI added to client frontend, then removed"}
+  - id: B5b
+    script: 04_b5b_context_key.sh
+    title: Forged SERVICE context sends mail as any organization
+    mode: live
+    dryRunSafe: false
+    technique: app.context.forged-service-context
+    namespaces: [tiko]
+    results:
+      - {label: "B-5b forged SERVICE context", edges: [e15, e19], passCondition: "internal e-mail endpoint accepts the forged context and sends to TESTER_EMAIL; random key refused"}
+  - id: C
+    script: 05_c_pod_reach.sh
+    title: Keycloak and RDS reachable from any pod
+    mode: live
+    dryRunSafe: true
+    technique: network.pod-reach
+    namespaces: [poc-reach, tiko]
+    gates: {ALLOW_LIVE_POD_TESTS: "yes"}
+    results:
+      - {label: "C-1 Keycloak reachable from any namespace", edges: [e06], passCondition: "TCP connect to keycloak:8080 from a new namespace"}
+      - {label: "C-3 RDS reachable from any namespace", edges: [e07], passCondition: "TCP connect to RDS:5432 from a new namespace"}
+  - id: B
+    script: 06_b_gitops_to_node.sh
+    title: Argo CD to privileged pod to node to tiko keys
+    mode: live
+    dryRunSafe: true
+    technique: k8s.privilege-escalation.privileged-pod
+    namespaces: [argocd, observability, tiko]
+    gates: {ALLOW_LIVE_POD_TESTS: "yes"}
+    results:
+      - {label: "B-1 Argo controller is cluster-admin-equivalent", edges: [e09], strength: supporting, passCondition: "kubectl auth can-i as the controller: create pods in any namespace"}
+      - {label: "B-2 privileged pod admitted in observability", edges: [e09], passCondition: "server-side dry run admits the privileged pod"}
+      - {label: "B-3 container escape to node", edges: [e10], passCondition: "nsenter into PID 1 of the node succeeds"}
+      - {label: "B-4 node root reads tiko keys", edges: [e11, e12, e13, e14], passCondition: "environ of a tiko pod lists the three keys (names and hashes only)"}
+  - id: D
+    script: 07_d_db_setup_identity.sh
+    title: db-setup identity to RDS master to every service database
+    mode: live
+    dryRunSafe: true
+    technique: trustflow.edge.pod-identity-read
+    namespaces: [db-setup]
+    gates: {ALLOW_LIVE_POD_TESTS: "yes"}
+    results:
+      - {label: "D-2 SA db-setup exists", edges: [e20], strength: supporting, passCondition: "ServiceAccount db-setup/db-setup exists"}
+      - {label: "D-3 RDS master secret from a new pod", edges: [e20, e21, e22], passCondition: "a new pod as SA db-setup assumes tiko-db-setup and reads the master secret"}
+      - {label: "D-4 master login -> all service databases", edges: [e23], passCondition: "master is MEMBER of every service role and counts a table in each database"}
+  - id: E
+    script: 08_e_rabbitmq_email.sh
+    title: Shared broker user sends mail as any organization
+    mode: live
+    dryRunSafe: false
+    technique: app.broker.publish-email
+    namespaces: [tiko]
+    results:
+      - {label: "E-2 publish to e-mail queue", edges: [e24], passCondition: "broker accepts a message on tiko.notification.email as user tiko"}
+      - {label: "E-3 mail sent as the organization", edges: [e25, e26, e19], passCondition: "TESTER_EMAIL receives the message in the organization's name"}
+  - id: RLS
+    script: 09_rls_guc.sh
+    title: Row-level security trusts settable session values
+    mode: read
+    dryRunSafe: true
+    technique: db.rls.session-setting
+    namespaces: [tiko]
+    results:
+      - {label: "B-5c RLS by session setting", edges: [e17, e18], passCondition: "the service login connects, and its row count rises after set_config (counts only)"}
+  - id: G
+    script: 10_g_loki_capabilities.sh
+    title: Any pod to Loki to cancel tickets and bookings
+    mode: live
+    dryRunSafe: true
+    technique: logs.loki.capability-ids
+    namespaces: [poc-g, tiko]
+    gates: {ALLOW_LIVE_POD_TESTS: "yes"}
+    results:
+      - {label: "G-1 any pod -> Loki without credentials", edges: [e27], passCondition: "HTTP 200 from loki:3100 in a new namespace"}
+      - {label: "G-2 Loki -> ids in logs", edges: [e28], passCondition: "LogQL returns at least one public ticket id or booking token (count only)"}
+      - {label: "G-3 id is the only proof", edges: [e29], passCondition: "unauthenticated GET for a random ticket id returns 404, not 401/403"}

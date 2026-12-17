@@ -1,0 +1,47 @@
+[
+  {
+    "id": "run-20261215T080233Z-G-e27-1",
+    "edgeId": "e27",
+    "connectionId": "sandbox-eks",
+    "action": "G:G-1 any pod -> Loki without credentials",
+    "target": "safeops-review-2026-12-15",
+    "dryRun": false,
+    "passCondition": "demo run (no cluster): would check \u2014 HTTP 200 from loki:3100 in a new namespace",
+    "verdict": "holds",
+    "detected": null,
+    "outputExcerpt": "demo run (no cluster): would check \u2014 HTTP 200 from loki:3100 in a new namespace",
+    "secrets": [],
+    "approvedBy": "governance-lead",
+    "at": "2026-12-15T08:02:33.388356Z"
+  },
+  {
+    "id": "run-20261215T080233Z-G-e28-2",
+    "edgeId": "e28",
+    "connectionId": "sandbox-eks",
+    "action": "G:G-2 Loki -> ids in logs",
+    "target": "safeops-review-2026-12-15",
+    "dryRun": false,
+    "passCondition": "demo run (no cluster): would check \u2014 LogQL returns at least one public ticket id or booking token (count only)",
+    "verdict": "holds",
+    "detected": null,
+    "outputExcerpt": "demo run (no cluster): would check \u2014 LogQL returns at least one public ticket id or booking token (count only)",
+    "secrets": [],
+    "approvedBy": "governance-lead",
+    "at": "2026-12-15T08:02:33.388356Z"
+  },
+  {
+    "id": "run-20261215T080233Z-G-e29-3",
+    "edgeId": "e29",
+    "connectionId": "sandbox-eks",
+    "action": "G:G-3 id is the only proof",
+    "target": "safeops-review-2026-12-15",
+    "dryRun": false,
+    "passCondition": "demo run (no cluster): would check \u2014 unauthenticated GET for a random ticket id returns 404, not 401/403",
+    "verdict": "holds",
+    "detected": null,
+    "outputExcerpt": "demo run (no cluster): would check \u2014 unauthenticated GET for a random ticket id returns 404, not 401/403",
+    "secrets": [],
+    "approvedBy": "governance-lead",
+    "at": "2026-12-15T08:02:33.388356Z"
+  }
+]

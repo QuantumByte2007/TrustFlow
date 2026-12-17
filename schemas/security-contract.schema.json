@@ -1,0 +1,205 @@
+{
+  "$defs": {
+    "Call": {
+      "additionalProperties": true,
+      "properties": {
+        "service": {
+          "title": "Service",
+          "type": "string"
+        },
+        "port": {
+          "title": "Port",
+          "type": "integer"
+        },
+        "protocol": {
+          "default": "TCP",
+          "title": "Protocol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "service",
+        "port"
+      ],
+      "title": "Call",
+      "type": "object"
+    },
+    "CloudAccess": {
+      "additionalProperties": true,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resourceType": {
+          "title": "Resourcetype",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "actions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Actions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "provider",
+        "resourceType",
+        "resource",
+        "actions"
+      ],
+      "title": "CloudAccess",
+      "type": "object"
+    },
+    "Exposure": {
+      "additionalProperties": true,
+      "properties": {
+        "crownJewel": {
+          "default": false,
+          "title": "Crownjewel",
+          "type": "boolean"
+        },
+        "value": {
+          "$ref": "#/$defs/Value",
+          "default": "medium"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner"
+        }
+      },
+      "title": "Exposure",
+      "type": "object"
+    },
+    "Identity": {
+      "additionalProperties": true,
+      "properties": {
+        "serviceAccount": {
+          "title": "Serviceaccount",
+          "type": "string"
+        }
+      },
+      "required": [
+        "serviceAccount"
+      ],
+      "title": "Identity",
+      "type": "object"
+    },
+    "Metadata": {
+      "additionalProperties": true,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "namespace": {
+          "title": "Namespace",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "namespace"
+      ],
+      "title": "Metadata",
+      "type": "object"
+    },
+    "Network": {
+      "additionalProperties": true,
+      "properties": {
+        "calls": {
+          "items": {
+            "$ref": "#/$defs/Call"
+          },
+          "title": "Calls",
+          "type": "array"
+        }
+      },
+      "title": "Network",
+      "type": "object"
+    },
+    "Spec": {
+      "additionalProperties": true,
+      "properties": {
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "network": {
+          "$ref": "#/$defs/Network"
+        },
+        "cloudAccess": {
+          "items": {
+            "$ref": "#/$defs/CloudAccess"
+          },
+          "title": "Cloudaccess",
+          "type": "array"
+        },
+        "exposure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Exposure"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "identity"
+      ],
+      "title": "Spec",
+      "type": "object"
+    },
+    "Value": {
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "Value",
+      "type": "string"
+    }
+  },
+  "additionalProperties": true,
+  "properties": {
+    "apiVersion": {
+      "pattern": "^trustflow\\.io/v1alpha1$",
+      "title": "Apiversion",
+      "type": "string"
+    },
+    "kind": {
+      "pattern": "^SecurityContract$",
+      "title": "Kind",
+      "type": "string"
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
+    },
+    "spec": {
+      "$ref": "#/$defs/Spec"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "title": "SecurityContract",
+  "type": "object"
+}

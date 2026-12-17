@@ -1,0 +1,316 @@
+{
+ "generationTime": "2026-12-15T01:00:00Z",
+ "clusterName": "kind-trustflow",
+ "reportGUID": "synthetic-0001",
+ "summaryDetails": {},
+ "attributes": [],
+ "resources": [
+  {
+   "resourceID": "apps/v1/demo/Deployment/frontend",
+   "object": {
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "metadata": {
+     "name": "frontend",
+     "namespace": "demo"
+    },
+    "spec": {
+     "template": {
+      "spec": {
+       "serviceAccountName": "frontend-sa",
+       "containers": [
+        {
+         "name": "web",
+         "image": "nginx"
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "resourceID": "/v1/observability/Pod/debug-tools",
+   "object": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+     "name": "debug-tools",
+     "namespace": "observability"
+    },
+    "spec": {
+     "hostPID": true,
+     "containers": [
+      {
+       "name": "t",
+       "image": "alpine",
+       "securityContext": {
+        "privileged": true
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "resourceID": "/v1/demo/ServiceAccount/orders-api-sa",
+   "object": {
+    "apiVersion": "v1",
+    "kind": "ServiceAccount",
+    "metadata": {
+     "name": "orders-api-sa",
+     "namespace": "demo"
+    }
+   }
+  },
+  {
+   "resourceID": "/v1/demo/ConfigMap/orders-config",
+   "object": {
+    "apiVersion": "v1",
+    "kind": "ConfigMap",
+    "metadata": {
+     "name": "orders-config",
+     "namespace": "demo"
+    }
+   }
+  }
+ ],
+ "results": [
+  {
+   "resourceID": "apps/v1/demo/Deployment/frontend",
+   "controls": [
+    {
+     "controlID": "C-0256",
+     "name": "External facing",
+     "status": {
+      "status": "failed",
+      "subStatus": ""
+     },
+     "rules": [
+      {
+       "name": "rule-c-0256",
+       "status": "failed",
+       "subStatus": "",
+       "paths": []
+      }
+     ]
+    },
+    {
+     "controlID": "C-0260",
+     "name": "Missing network policy",
+     "status": {
+      "status": "failed",
+      "subStatus": ""
+     },
+     "rules": [
+      {
+       "name": "rule-c-0260",
+       "status": "failed",
+       "subStatus": "",
+       "paths": []
+      }
+     ]
+    },
+    {
+     "controlID": "C-0034",
+     "name": "Automatic mapping of service account",
+     "status": {
+      "status": "failed",
+      "subStatus": ""
+     },
+     "rules": [
+      {
+       "name": "rule-c-0034",
+       "status": "failed",
+       "subStatus": "",
+       "paths": [
+        {
+         "failedPath": "spec.template.spec.automountServiceAccountToken",
+         "fixPath": {
+          "path": "",
+          "value": ""
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "controlID": "C-0057",
+     "name": "Privileged container",
+     "status": {
+      "status": "passed",
+      "subStatus": ""
+     },
+     "rules": [
+      {
+       "name": "rule-c-0057",
+       "status": "passed",
+       "subStatus": "",
+       "paths": []
+      }
+     ]
+    },
+    {
+     "controlID": "C-0016",
+     "name": "Allow privilege escalation",
+     "status": {
+      "status": "failed",
+      "subStatus": ""
+     },
+     "rules": [
+      {
+       "name": "rule-c-0016",
+       "status": "failed",
+       "subStatus": "",
+       "paths": [
+        {
+         "failedPath": "spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation",
+         "fixPath": {
+          "path": "",
+          "value": ""
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "resourceID": "/v1/observability/Pod/debug-tools",
+   "controls": [
+    {
+     "controlID": "C-0057",
+     "name": "Privileged container",
+     "status": {
+      "status": "failed",
+      "subStatus": ""
+     },
+     "rules": [
+      {
+       "name": "rule-c-0057",
+       "status": "failed",
+       "subStatus": "",
+       "paths": [
+        {
+         "failedPath": "spec.containers[0].securityContext.privileged",
+         "fixPath": {
+          "path": "",
+          "value": ""
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "controlID": "C-0038",
+     "name": "Host PID/IPC privileges",
+     "status": {
+      "status": "failed",
+      "subStatus": ""
+     },
+     "rules": [
+      {
+       "name": "rule-c-0038",
+       "status": "failed",
+       "subStatus": "",
+       "paths": [
+        {
+         "failedPath": "spec.hostPID",
+         "fixPath": {
+          "path": "",
+          "value": ""
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "controlID": "C-0260",
+     "name": "Missing network policy",
+     "status": {
+      "status": "failed",
+      "subStatus": ""
+     },
+     "rules": [
+      {
+       "name": "rule-c-0260",
+       "status": "failed",
+       "subStatus": "",
+       "paths": []
+      }
+     ]
+    },
+    {
+     "controlID": "C-0048",
+     "name": "HostPath mount",
+     "status": {
+      "status": "skipped",
+      "subStatus": ""
+     },
+     "rules": [
+      {
+       "name": "rule-c-0048",
+       "status": "skipped",
+       "subStatus": "",
+       "paths": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "resourceID": "/v1/demo/ServiceAccount/orders-api-sa",
+   "controls": [
+    {
+     "controlID": "C-0015",
+     "name": "List Kubernetes secrets",
+     "status": {
+      "status": "failed",
+      "subStatus": ""
+     },
+     "rules": [
+      {
+       "name": "rule-c-0015",
+       "status": "failed",
+       "subStatus": "",
+       "paths": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "resourceID": "/v1/demo/ConfigMap/orders-config",
+   "controls": [
+    {
+     "controlID": "C-0012",
+     "name": "Applications credentials in configuration files",
+     "status": {
+      "status": "failed",
+      "subStatus": ""
+     },
+     "rules": [
+      {
+       "name": "rule-c-0012",
+       "status": "failed",
+       "subStatus": "",
+       "paths": [
+        {
+         "failedPath": "data.DB_PASSWORD",
+         "fixPath": {
+          "path": "",
+          "value": ""
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,74 @@
+# Module: web
+
+- Lives in: `core` · Package: `trustflow.web` · Suggested owner: axis 3
+
+## Job
+
+The only door from the browser: REST endpoints, DTOs, login, and the **terminal gateway** that connects a
+browser's xterm.js to a session. It holds no business rule: each router calls one module facade and maps the
+result to a DTO.
+
+## Endpoints
+
+| Router | Calls | Main endpoints |
+| --- | --- | --- |
+| `exposure` | `exposure.api` | `GET /api/overview`, `/api/paths`, `/api/graph`, `/api/fixes`, `/api/sla`, `/api/history` |
+| `discovery` | `discovery.api` | `POST /api/reports` (upload), `POST /api/ingest` |
+| `governance` | `governance.api` | `GET /api/connections`, `POST /api/scope/check`, `POST /api/campaigns`, `POST /api/campaigns/{id}/approve` |
+| `validation` | `validation.api` | `POST /api/sessions`, `POST /api/sessions/{id}/stop`, `GET /api/sessions/{id}` |
+| `findings` | `findings.api` | `GET /api/findings`, `POST /api/findings/{id}/publish`, `POST /api/findings/{id}/accept` |
+| `terminal` | `validation.api` + PTY | `WS /ws/sessions/{id}/terminal` |
+
+## The terminal gateway
+
+| Mode | Browser → server | Server → browser |
+| --- | --- | --- |
+| Manual | Keystrokes, to the console's PTY | PTY output, plus the session's events |
+| Agentic | Nothing (input disabled; Stop is a REST call) | The session's events, rendered as terminal lines |
+
+A viewer who joins late gets the whole session from the start: the gateway replays the redis stream first.
+
+## Class diagram
+
+```mermaid
+classDiagram
+    direction LR
+    class TerminalGateway {
+        +connect(websocket, sessionId, user)
+    }
+    class PtyBridge {
+        <<port>>
+        +attach(containerId) pty
+    }
+    class EventFeed {
+        +follow(sessionId, fromId) stream
+    }
+    class EventRenderer {
+        +to_terminal_lines(event) str
+    }
+    class CurrentUser {
+        +id
+        +roles
+    }
+    class Routers
+    class Dtos
+    class Mappers
+
+    TerminalGateway --> PtyBridge
+    TerminalGateway --> EventFeed
+    TerminalGateway --> EventRenderer
+    TerminalGateway ..> CurrentUser
+    Routers --> Mappers
+    Mappers ..> Dtos
+    Routers ..> CurrentUser
+```
+
+## Login
+
+Approvals and manual sessions need to know **who** is acting. First version: OIDC login (the identity provider
+the team already uses) and roles from `team.yaml`. The WebSocket checks the user on connect: only a technician may
+type in a manual session, and anyone with access to the campaign may watch.
+
+## From today's code
+
+`api/app.py` (routes split into routers, inline dicts replaced by DTOs), `api/static/` (plus xterm.js, vendored).

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "trustflow.io/v1alpha1",
+  "id": "run-20261215T080233Z",
+  "graph": "safeops-review-2026-12-15",
+  "playbook": "safeops-poc",
+  "connectionId": "sandbox-eks",
+  "operator": "faik",
+  "operatorKind": "human",
+  "approvedBy": "governance-lead",
+  "live": true,
+  "selection": "G",
+  "checks": [
+    "G"
+  ],
+  "denied": {},
+  "steps": [
+    {
+      "checkId": "G",
+      "label": "G-1 any pod -> Loki without credentials",
+      "kitResult": "PASS",
+      "verdict": "holds",
+      "edges": [
+        "e27"
+      ],
+      "strength": "exercised",
+      "detail": "demo run (no cluster): would check — HTTP 200 from loki:3100 in a new namespace",
+      "log": null
+    },
+    {
+      "checkId": "G",
+      "label": "G-2 Loki -> ids in logs",
+      "kitResult": "PASS",
+      "verdict": "holds",
+      "edges": [
+        "e28"
+      ],
+      "strength": "exercised",
+      "detail": "demo run (no cluster): would check — LogQL returns at least one public ticket id or booking token (count only)",
+      "log": null
+    },
+    {
+      "checkId": "G",
+      "label": "G-3 id is the only proof",
+      "kitResult": "PASS",
+      "verdict": "holds",
+      "edges": [
+        "e29"
+      ],
+      "strength": "exercised",
+      "detail": "demo run (no cluster): would check — unauthenticated GET for a random ticket id returns 404, not 401/403",
+      "log": null
+    }
+  ],
+  "startedAt": "2026-12-15T08:02:33.388270Z",
+  "finishedAt": "2026-12-15T08:02:33.388356Z"
+}

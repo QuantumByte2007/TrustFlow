@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+/out/
+
+# validation run outputs (except the shipped demo)
+fixtures/*/runs/*
+!fixtures/*/runs/demo-*
+.venv/

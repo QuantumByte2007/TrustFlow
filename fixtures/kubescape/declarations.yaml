@@ -1,0 +1,29 @@
+schemaVersion: trustflow.io/v1alpha1
+name: demo-declarations
+nodes:
+  - id: k8s/Secret/demo/*
+    kind: Secret
+    name: Secrets in namespace demo
+    crownJewel: {value: high, owner: team-orders}
+  - id: k8s/Node/*
+    kind: Node
+    name: Any node running the workload
+    crownJewel: {value: high, owner: platform}
+  - id: k8s/ServiceAccount/demo/frontend-sa
+    kind: ServiceAccount
+    name: ServiceAccount demo/frontend-sa
+  - id: k8s/ServiceAccount/demo/orders-api-sa
+    kind: ServiceAccount
+    name: ServiceAccount demo/orders-api-sa
+edges:
+  # A ServiceAccount token is the identity of orders-api-sa when the stolen token belongs to it.
+  # Declared by hand until the RBAC adapter (KubeHound) supplies identity edges.
+  - id: d1
+    from: {kind: ServiceAccount, id: k8s/ServiceAccount/demo/frontend-sa}
+    to: {kind: ServiceAccount, id: k8s/ServiceAccount/demo/orders-api-sa}
+    kind: SAME_PERMISSIONS_AS
+    source: manual/demo-declaration
+    status: conditional
+    precondition: frontend-sa is bound to the same Role as orders-api-sa
+    preconditionLikelihood: 0.5
+    evidence: [demo declaration]

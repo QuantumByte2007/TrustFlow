@@ -1,0 +1,817 @@
+schemaVersion: trustflow.io/v1alpha1
+name: safeops-review-2026-12-15
+takenAt: '2026-12-15T08:02:33.388356Z'
+nodes:
+- id: INTERNET
+  kind: External
+  name: Internet (anonymous)
+  entry:
+    profile: internet
+    weight: 1.0
+  evidence: []
+- id: GIT
+  kind: External
+  name: Repo write access (push / merged PR)
+  entry:
+    profile: repo-write
+    weight: 0.3
+  evidence: []
+- id: POD_ANY
+  kind: Pod
+  name: Any compromised pod (any namespace)
+  entry:
+    profile: any-pod
+    weight: 0.6
+  evidence: []
+- id: RMQ_CREDS
+  kind: Credential
+  name: RabbitMQ user 'tiko' (creds or 1 of 3 pods)
+  entry:
+    profile: insider-credentials
+    weight: 0.2
+  evidence: []
+- id: ALB
+  kind: LoadBalancer
+  name: ALB tiko-public (internet-facing)
+  fixEffort: S
+  fix: WAF and path rules on the public ALB
+  evidence: []
+- id: KC_MASTER
+  kind: IdentityProvider
+  name: Keycloak master realm (start-dev, user 'admin')
+  fixEffort: S
+  fix: Run start --optimized; block /admin and /realms/master on the ALB; brute-force protection and MFA on master
+  evidence: []
+- id: SIGNUP
+  kind: Service
+  name: Public signup + Stripe test checkout
+  fixEffort: S
+  fix: Live-mode payments in production; test mode only where the environment says so
+  evidence: []
+- id: ARGO
+  kind: GitOpsController
+  name: 'Argo CD project: default'
+  fixEffort: S
+  fix: Scoped AppProjects; targetRevision on a protected branch; required review on infra/gitops
+  evidence: []
+- id: PRIV_POD
+  kind: Pod
+  name: Privileged pod ns observability (PSA privileged)
+  fixEffort: S
+  fix: Pod Security baseline on namespaces that only hold custom resources
+  evidence: []
+- id: NODE
+  kind: Node
+  name: EKS node (root)
+  fixEffort: M
+  fix: Dedicated nodes for privileged workloads
+  evidence: []
+- id: TIKO_SECRETS
+  kind: Secret
+  name: Secret tiko-secrets (env of every tiko pod)
+  fixEffort: M
+  fix: One Secret per service, mounted as files, holding only that service's keys
+  evidence: []
+- id: CTX_KEY
+  kind: Credential
+  name: TIKO_CONTEXT_KEY
+  fixEffort: M
+  fix: Asymmetric gateway signing; services hold only the public key
+  evidence: []
+- id: PLATFORM_CS
+  kind: Credential
+  name: PLATFORM_CLIENT_SECRET (tiko-platform)
+  fixEffort: S
+  fix: Remove manage-clients and manage-users from tiko-platform
+  evidence: []
+- id: DB_CREDS
+  kind: Credential
+  name: Service DB passwords
+  fixEffort: M
+  fix: Per-service database roles
+  evidence: []
+- id: ORG_SVC
+  kind: Service
+  name: organization-service POST /internal/.../emails
+  fixEffort: M
+  fix: Accept the e-mail endpoint from notification-service only; restrict recipients
+  evidence: []
+- id: RDS
+  kind: Database
+  name: 'RDS PostgreSQL SG: node SG on 5432'
+  fixEffort: M
+  fix: Security groups for pods on 5432; tenant isolation the application login cannot switch
+  evidence: []
+- id: DBSETUP_SA
+  kind: ServiceAccount
+  name: SA db-setup/db-setup
+  fixEffort: S
+  fix: Delete the Pod Identity association after each setup run
+  evidence: []
+- id: IAM_DBSETUP
+  kind: IAMRole
+  name: IAM role tiko-db-setup (Pod Identity)
+  fixEffort: S
+  fix: Scope the setup role to the setup window
+  evidence: []
+- id: RDS_MASTER
+  kind: Secret
+  name: RDS master secret
+  fixEffort: S
+  fix: Rotate the master secret after setup
+  evidence: []
+- id: EMAIL_Q
+  kind: Queue
+  name: RabbitMQ queue email notices
+  fixEffort: M
+  fix: One broker user per service with queue-level permissions
+  evidence: []
+- id: NOTIF
+  kind: Pod
+  name: notification-service EmailDelivery
+  fixEffort: M
+  fix: Check the producer of e-mail requests
+  evidence: []
+- id: LOKI
+  kind: LogStore
+  name: Loki (auth_enabled false, no NetworkPolicy in observability)
+  fixEffort: M
+  fix: Auth on Loki (gateway) and a NetworkPolicy limiting port 3100 to Alloy and Grafana
+  evidence: []
+- id: CAP_IDS
+  kind: Credential
+  name: Ticket ids and booking tokens in nginx access logs (31-day retention)
+  fixEffort: S
+  fix: Mask capability ids in the nginx log_format; keep capabilities out of URL paths
+  evidence: []
+- id: KC_TIKO
+  kind: CrownJewel
+  name: IdP takeover realm tiko (every tenant)
+  crownJewel:
+    value: high
+    owner: platform-identity
+  evidence: []
+- id: TENANT_DATA
+  kind: CrownJewel
+  name: All tenant data (4 databases)
+  crownJewel:
+    value: high
+    owner: platform-data
+  evidence: []
+- id: SES
+  kind: CrownJewel
+  name: Phishing via SES as any organization
+  crownJewel:
+    value: medium
+    owner: platform-notifications
+  evidence: []
+- id: ORG_ADMIN
+  kind: CrownJewel
+  name: ORG_ADMIN of own org (paid plan, free)
+  crownJewel:
+    value: low
+    owner: billing
+  evidence: []
+- id: BOOKINGS
+  kind: CrownJewel
+  name: Citizens' tickets and appointments (all tenants)
+  crownJewel:
+    value: medium
+    owner: platform-queue
+  evidence: []
+edges:
+- id: e01
+  from:
+    kind: External
+    id: INTERNET
+  to:
+    kind: LoadBalancer
+    id: ALB
+  kind: EXPOSED
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1190
+  controls: []
+  evidence:
+  - infra/gitops/apps/tiko/overlays/prod/ingress-alb.yaml:6
+  paths:
+  - A
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e02
+  from:
+    kind: LoadBalancer
+    id: ALB
+  to:
+    kind: IdentityProvider
+    id: KC_MASTER
+  kind: ROUTES /admin
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack: []
+  controls: []
+  evidence:
+  - infra/gitops/apps/tiko/overlays/prod/ingress-alb.yaml:33-42
+  - infra/gitops/apps/tiko/base/keycloak/keycloak.yaml:76
+  paths:
+  - A
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e03
+  from:
+    kind: IdentityProvider
+    id: KC_MASTER
+  to:
+    kind: CrownJewel
+    id: KC_TIKO
+  kind: "PASSWORD_GUESS \u2192 REALM_ADMIN"
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: conditional
+  detected: untested
+  precondition: guessable password for the master admin
+  preconditionLikelihood: 0.3
+  difficulty: 0.8
+  attack:
+  - T1110
+  controls: []
+  evidence:
+  - k8s/secret.yaml:24
+  - infra/gitops/apps/tiko/base/keycloak/scripts/keycloak-bootstrap.sh:119
+  paths:
+  - A
+  - C
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e04
+  from:
+    kind: External
+    id: INTERNET
+  to:
+    kind: Service
+    id: SIGNUP
+  kind: SIGNUP
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack: []
+  controls: []
+  evidence:
+  - backend/organization-service/.../signup/SignupController.java:59
+  paths:
+  - F1
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e05
+  from:
+    kind: Service
+    id: SIGNUP
+  to:
+    kind: CrownJewel
+    id: ORG_ADMIN
+  kind: TEST_CARD_PAY
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack: []
+  controls: []
+  evidence:
+  - backend/organization-service/.../billing/provider/StripePaymentProvider.java:34
+  - infra/gitops/apps/tiko/overlays/prod/configmap-prod.yaml:47
+  paths:
+  - F1
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e06
+  from:
+    kind: Pod
+    id: POD_ANY
+  to:
+    kind: IdentityProvider
+    id: KC_MASTER
+  kind: NETPOL_ALLOWS 10.0.0.0/16
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack: []
+  controls: []
+  evidence:
+  - infra/gitops/apps/tiko/overlays/prod/network-policies-aws.yaml:21-37
+  - infra/terraform/network/main.tf:19-23
+  paths:
+  - C
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e07
+  from:
+    kind: Pod
+    id: POD_ANY
+  to:
+    kind: Database
+    id: RDS
+  kind: SG_ALLOWS 5432
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack: []
+  controls: []
+  evidence:
+  - infra/terraform/data/main.tf:55-64
+  paths:
+  - C
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e08
+  from:
+    kind: External
+    id: GIT
+  to:
+    kind: GitOpsController
+    id: ARGO
+  kind: AUTO_SYNC HEAD
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1195.002
+  controls: []
+  evidence:
+  - infra/gitops/observability/argocd/*.yaml
+  - infra/gitops/security/falco/argocd/*.yaml
+  paths:
+  - B
+  - D
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e09
+  from:
+    kind: GitOpsController
+    id: ARGO
+  to:
+    kind: Pod
+    id: PRIV_POD
+  kind: CREATE_POD
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1610
+  controls: []
+  evidence:
+  - infra/gitops/observability/argocd/observability-config.yaml:18
+  - infra/gitops/observability/argocd/alloy.yaml:41
+  paths:
+  - B
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e10
+  from:
+    kind: Pod
+    id: PRIV_POD
+  to:
+    kind: Node
+    id: NODE
+  kind: CE_PRIV_MOUNT / CE_NSENTER
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1611
+  controls: []
+  evidence:
+  - Pod Security Admission enforce=privileged
+  paths:
+  - B
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e11
+  from:
+    kind: Node
+    id: NODE
+  to:
+    kind: Secret
+    id: TIKO_SECRETS
+  kind: READ_POD_ENV
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1552.007
+  controls: []
+  evidence:
+  - infra/gitops/apps/tiko/base/appointment-service.yaml:57-76
+  - infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24
+  paths:
+  - B
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e12
+  from:
+    kind: Secret
+    id: TIKO_SECRETS
+  to:
+    kind: Credential
+    id: CTX_KEY
+  kind: CONTAINS
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1552
+  controls: []
+  evidence:
+  - infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24
+  - k8s/secret.yaml
+  paths:
+  - B
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e13
+  from:
+    kind: Secret
+    id: TIKO_SECRETS
+  to:
+    kind: Credential
+    id: PLATFORM_CS
+  kind: CONTAINS
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1552
+  controls: []
+  evidence:
+  - infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24
+  - k8s/secret.yaml
+  paths:
+  - B
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e14
+  from:
+    kind: Secret
+    id: TIKO_SECRETS
+  to:
+    kind: Credential
+    id: DB_CREDS
+  kind: CONTAINS
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1552
+  controls: []
+  evidence:
+  - infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24
+  - k8s/secret.yaml
+  paths:
+  - B
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e15
+  from:
+    kind: Credential
+    id: CTX_KEY
+  to:
+    kind: Service
+    id: ORG_SVC
+  kind: FORGE_SERVICE_CTX
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1550
+  controls: []
+  evidence:
+  - backend/tiko-context/.../ContextSigner.java:41
+  paths:
+  - B
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e16
+  from:
+    kind: Credential
+    id: PLATFORM_CS
+  to:
+    kind: CrownJewel
+    id: KC_TIKO
+  kind: MANAGE_USERS + MANAGE_CLIENTS
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1098
+  controls: []
+  evidence:
+  - infra/gitops/apps/tiko/base/keycloak/scripts/keycloak-bootstrap.sh:204-206
+  paths:
+  - B
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e17
+  from:
+    kind: Credential
+    id: DB_CREDS
+  to:
+    kind: Database
+    id: RDS
+  kind: AUTH_AS_SERVICE
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1078
+  controls: []
+  evidence:
+  - infra/terraform/data/main.tf:55-64
+  paths:
+  - B
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e18
+  from:
+    kind: Database
+    id: RDS
+  to:
+    kind: CrownJewel
+    id: TENANT_DATA
+  kind: SET tiko.org_id (RLS by GUC)
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: conditional
+  detected: untested
+  precondition: a database login (given on paths B and D, missing on path C)
+  preconditionLikelihood: 0.5
+  difficulty: 1.0
+  attack:
+  - T1213
+  controls: []
+  evidence:
+  - backend/tiko-context/.../TenantDataSource.java:27-28
+  paths:
+  - B
+  - C
+  - D
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e19
+  from:
+    kind: Service
+    id: ORG_SVC
+  to:
+    kind: CrownJewel
+    id: SES
+  kind: SEND_MAIL any recipient
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1566
+  controls: []
+  evidence:
+  - backend/organization-service/.../internal/InternalEmailController.java:33-63
+  paths:
+  - B
+  - E
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e20
+  from:
+    kind: GitOpsController
+    id: ARGO
+  to:
+    kind: ServiceAccount
+    id: DBSETUP_SA
+  kind: CREATE_POD_AS_SA
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1610
+  controls: []
+  evidence:
+  - 'infra/gitops/observability/argocd/*.yaml (project: default)'
+  paths:
+  - D
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e21
+  from:
+    kind: ServiceAccount
+    id: DBSETUP_SA
+  to:
+    kind: IAMRole
+    id: IAM_DBSETUP
+  kind: POD_IDENTITY
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1078.004
+  controls: []
+  evidence:
+  - infra/terraform/data/setup-job.tf:72-79
+  paths:
+  - D
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e22
+  from:
+    kind: IAMRole
+    id: IAM_DBSETUP
+  to:
+    kind: Secret
+    id: RDS_MASTER
+  kind: GET_SECRET_VALUE
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1555.006
+  controls: []
+  evidence:
+  - infra/terraform/data/setup-job.tf:32-39
+  paths:
+  - D
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e23
+  from:
+    kind: Secret
+    id: RDS_MASTER
+  to:
+    kind: Database
+    id: RDS
+  kind: AUTH_AS_MASTER
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1078
+  controls: []
+  evidence:
+  - infra/terraform/data/main.tf:55-64 (master login, RDS reachable from the node security group)
+  - infra/gitops/platform/db-setup/scripts/create-databases.sh:27 (each service role granted to the master WITH INHERIT TRUE,
+    SET TRUE)
+  paths:
+  - D
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e24
+  from:
+    kind: Credential
+    id: RMQ_CREDS
+  to:
+    kind: Queue
+    id: EMAIL_Q
+  kind: PUBLISH
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack: []
+  controls: []
+  evidence:
+  - infra/gitops/apps/tiko/base/queue-service.yaml:63-68
+  - infra/gitops/apps/tiko/base/rabbitmq.yaml:57-60
+  paths:
+  - E
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e25
+  from:
+    kind: Queue
+    id: EMAIL_Q
+  to:
+    kind: Pod
+    id: NOTIF
+  kind: CONSUMED_BY
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack: []
+  controls: []
+  evidence:
+  - backend/notification-service/.../EmailDelivery.java
+  paths:
+  - E
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e26
+  from:
+    kind: Pod
+    id: NOTIF
+  to:
+    kind: Service
+    id: ORG_SVC
+  kind: SIGNED_SERVICE_CALL
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: static
+  detected: untested
+  difficulty: 1.0
+  attack: []
+  controls: []
+  evidence:
+  - infra/gitops/apps/tiko/overlays/prod/patches/organization-prod.yaml:19
+  paths:
+  - E
+  firstSeen: '2026-12-14T21:00:00Z'
+- id: e27
+  from:
+    kind: Pod
+    id: POD_ANY
+  to:
+    kind: LogStore
+    id: LOKI
+  kind: NO_NETPOL QUERY 3100
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: validated
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1213
+  controls: []
+  evidence:
+  - 'infra/gitops/observability/values/loki.yaml:10 (auth_enabled: false)'
+  - infra/gitops/observability/values/loki.yaml:73 (gateway disabled)
+  - no NetworkPolicy under infra/gitops/observability
+  - run:run-20261215T080233Z:G
+  paths:
+  - G
+  firstSeen: '2026-12-14T21:32:00Z'
+- id: e28
+  from:
+    kind: LogStore
+    id: LOKI
+  to:
+    kind: Credential
+    id: CAP_IDS
+  kind: READ_ACCESS_LOGS
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: validated
+  detected: untested
+  precondition: nginx access log reaches stdout (image default, confirm with kubectl logs)
+  preconditionLikelihood: 0.9
+  difficulty: 1.0
+  attack:
+  - T1552
+  controls: []
+  evidence:
+  - frontend/Dockerfile:16 (nginx-unprivileged, default access_log)
+  - frontend/src/api-server.ts:101-120 (ids in URL paths)
+  - infra/gitops/observability/values/alloy.yaml (all pod logs)
+  - infra/gitops/observability/values/loki.yaml:34 (retention 744h)
+  - run:run-20261215T080233Z:G
+  paths:
+  - G
+  firstSeen: '2026-12-14T21:32:00Z'
+- id: e29
+  from:
+    kind: Credential
+    id: CAP_IDS
+  to:
+    kind: CrownJewel
+    id: BOOKINGS
+  kind: CANCEL_VIA_PUBLIC_API
+  source: manual/safeops-review-2026-12-14
+  intended: false
+  status: validated
+  detected: untested
+  difficulty: 1.0
+  attack:
+  - T1565
+  controls: []
+  evidence:
+  - backend/ticket-service/.../TicketController.java:54
+  - backend/appointment-service/.../PublicBookingController.java:62
+  - public paths /api/public/tickets/** and /api/public/appointments/** (api-gateway)
+  - run:run-20261215T080233Z:G
+  paths:
+  - G
+  firstSeen: '2026-12-14T21:32:00Z'

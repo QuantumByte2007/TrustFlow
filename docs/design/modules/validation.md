@@ -1,0 +1,93 @@
+# Module: validation
+
+- Lives in: `core` · Package: `trustflow.validation` · Suggested owner: axis 4
+
+## Job
+
+Run sessions: create the sandbox container for an approved campaign, start the agent (agentic mode) or open the
+console (manual mode), relay the session's events, stop on demand, and turn tool results into evidence. It does
+**not** run any tool itself.
+
+## Public interface (`api.py`)
+
+| Call | Returns |
+| --- | --- |
+| `start_session(campaign_id, mode, started_by)` | The session, in `Provisioning` |
+| `stop_session(session_id, by)` | The session, in `Stopping` |
+| `session(session_id)` / `sessions()` | State, mode, timings, evidence count |
+| `events(session_id, from)` | The session's event stream, replayable |
+
+Events: consumes `ToolCallStarted`, `ToolOutput`, `ToolCallFinished`, `AgentThought` (from redis); publishes
+`SessionStateChanged`, `EvidenceRecorded`, `SessionClosed`.
+
+## Class diagram
+
+```mermaid
+classDiagram
+    direction LR
+    class ValidationFacade {
+        +start_session(campaignId, mode, by) Session
+        +stop_session(sessionId, by) Session
+        +events(sessionId, fromId) stream
+    }
+    class Session {
+        +id
+        +campaignId
+        +mode
+        +state
+        +containerId
+        +transition(event)
+    }
+    class SessionMode {
+        <<enumeration>>
+        agentic
+        manual
+    }
+    class EvidenceCollector {
+        +on_tool_finished(event) Evidence
+    }
+    class SandboxProvisioner {
+        <<port>>
+        +create(policy, credentials) containerId
+        +exec(containerId, command)
+        +kill(containerId)
+    }
+    class AgentRuntimeClient {
+        <<port>>
+        +start(session, mcpUrl, token)
+        +cancel(sessionId)
+    }
+    class EventStream {
+        <<port>>
+        +read(sessionId, fromId) stream
+    }
+    class SessionRepository {
+        <<port>>
+    }
+
+    ValidationFacade --> Session
+    ValidationFacade --> SandboxProvisioner
+    ValidationFacade --> AgentRuntimeClient
+    ValidationFacade --> EventStream
+    ValidationFacade --> EvidenceCollector
+    ValidationFacade --> SessionRepository
+    Session ..> SessionMode
+```
+
+The session states and the stop sequence are in [03-validation-sandbox.md](../03-validation-sandbox.md), sections 6
+and 7.3. It calls `governance.session_policy` to start and `exposure.apply_evidence` (through `EvidenceRecorded`)
+to update the graph.
+
+## Ports and adapters
+
+| Port | Adapter today | Later |
+| --- | --- | --- |
+| `SandboxProvisioner` | `DockerProvisioner` (through a restricted socket proxy) | `KubernetesJobProvisioner` |
+| `AgentRuntimeClient` | `HttpAgentRuntimeClient` | |
+| `EventStream` | `RedisEventStream` | |
+| `SessionRepository` | JSON files | Postgres |
+
+## From today's code
+
+`validation/engine.py` (`plan`, `run`, `_kit_runner`, `demo_runner`), `validation/findings.py` (`evidence_of`).
+The kit runner moves into the sandbox as the `kit_run_check` tool; `demo_runner` becomes a demo sandbox image.

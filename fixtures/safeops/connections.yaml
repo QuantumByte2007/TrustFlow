@@ -1,0 +1,61 @@
+# Example connections for the SafeOps sandbox. Account ids and endpoints are placeholders.
+- id: sandbox-eks
+  name: SafeOps sandbox EKS cluster
+  type: eks_cluster
+  mode: validation
+  sandbox: true
+  owner: axis-4
+  approvedBy: Faik Mohammed Amine
+  expiresAt: "2027-03-01T00:00:00Z"
+  auth:
+    method: kube_exec
+    clusterEndpoint: https://SANDBOX-EKS-ENDPOINT.eu-north-1.eks.amazonaws.com
+    execCommand: [aws, eks, get-token, --cluster-name, tiko-sandbox, --region, eu-north-1]
+    impersonate: system:serviceaccount:argocd:argocd-application-controller
+  scope:
+    clusters: [tiko-sandbox]
+    namespaces: ["*"]
+    excludeNamespaces: [kube-system]
+    cidrs: [10.42.0.0/16]
+    techniques:
+      - k8s.privilege-escalation.privileged-pod
+      - k8s.privilege-escalation.hostpath-volume
+      - k8s.persistence.create-admin-clusterrole
+      - k8s.credential-access.dump-secrets
+      - trustflow.edge.pod-identity-read
+      - trustflow.check.config-read
+      - app.payment.test-mode-checkout
+      - identity.keycloak.master-console
+      - identity.keycloak.client-privileges
+      - app.context.forged-service-context
+      - network.pod-reach
+      - app.broker.publish-email
+      - db.rls.session-setting
+      - logs.loki.capability-ids
+
+- id: sandbox-aws
+  name: SafeOps sandbox AWS account (read only)
+  type: aws_account
+  mode: read_only
+  owner: axis-1
+  auth:
+    method: aws_web_identity
+    roleArn: arn:aws:iam::123456789012:role/trustflow-collector-readonly
+    tokenSource: github_actions
+    sessionSeconds: 900
+  scope:
+    accounts: ["123456789012"]
+    regions: [eu-north-1]
+
+- id: safeops-repo
+  name: SafeOps GitOps repository
+  type: github_repo
+  mode: read_only
+  owner: axis-2
+  auth:
+    method: github_app
+    appId: 1000001
+    installationId: 2000002
+    privateKeyRef: vault://trustflow/github-app/private-key
+  scope:
+    repos: [QuantumByte2007/SafeOps-]

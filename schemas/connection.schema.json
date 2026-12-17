@@ -1,0 +1,351 @@
+{
+  "$defs": {
+    "AwsWebIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "const": "aws_web_identity",
+          "default": "aws_web_identity",
+          "title": "Method",
+          "type": "string"
+        },
+        "roleArn": {
+          "pattern": "^arn:aws:iam::\\d{12}:role/.+$",
+          "title": "Rolearn",
+          "type": "string"
+        },
+        "tokenSource": {
+          "enum": [
+            "github_actions",
+            "kubernetes_sa",
+            "file"
+          ],
+          "title": "Tokensource",
+          "type": "string"
+        },
+        "tokenFile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokenfile"
+        },
+        "audience": {
+          "default": "sts.amazonaws.com",
+          "title": "Audience",
+          "type": "string"
+        },
+        "sessionSeconds": {
+          "default": 900,
+          "maximum": 3600,
+          "minimum": 900,
+          "title": "Sessionseconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "roleArn",
+        "tokenSource"
+      ],
+      "title": "AwsWebIdentity",
+      "type": "object"
+    },
+    "GithubApp": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "const": "github_app",
+          "default": "github_app",
+          "title": "Method",
+          "type": "string"
+        },
+        "appId": {
+          "title": "Appid",
+          "type": "integer"
+        },
+        "installationId": {
+          "title": "Installationid",
+          "type": "integer"
+        },
+        "privateKeyRef": {
+          "description": "Reference to a secret store entry, never the key",
+          "title": "Privatekeyref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "appId",
+        "installationId",
+        "privateKeyRef"
+      ],
+      "title": "GithubApp",
+      "type": "object"
+    },
+    "KubeExec": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "const": "kube_exec",
+          "default": "kube_exec",
+          "title": "Method",
+          "type": "string"
+        },
+        "clusterEndpoint": {
+          "title": "Clusterendpoint",
+          "type": "string"
+        },
+        "execCommand": {
+          "description": "e.g. ['aws','eks','get-token','--cluster-name','tiko']",
+          "items": {
+            "type": "string"
+          },
+          "title": "Execcommand",
+          "type": "array"
+        },
+        "impersonate": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Validation only: test an edge as this identity",
+          "title": "Impersonate"
+        }
+      },
+      "required": [
+        "clusterEndpoint",
+        "execCommand"
+      ],
+      "title": "KubeExec",
+      "type": "object"
+    },
+    "KubeOidc": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "const": "kube_oidc",
+          "default": "kube_oidc",
+          "title": "Method",
+          "type": "string"
+        },
+        "clusterEndpoint": {
+          "title": "Clusterendpoint",
+          "type": "string"
+        },
+        "issuerUrl": {
+          "title": "Issuerurl",
+          "type": "string"
+        },
+        "clientId": {
+          "title": "Clientid",
+          "type": "string"
+        },
+        "impersonate": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Impersonate"
+        }
+      },
+      "required": [
+        "clusterEndpoint",
+        "issuerUrl",
+        "clientId"
+      ],
+      "title": "KubeOidc",
+      "type": "object"
+    },
+    "Mode": {
+      "enum": [
+        "read_only",
+        "validation"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "Scope": {
+      "additionalProperties": false,
+      "properties": {
+        "accounts": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Accounts",
+          "type": "array"
+        },
+        "regions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Regions",
+          "type": "array"
+        },
+        "clusters": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Clusters",
+          "type": "array"
+        },
+        "namespaces": {
+          "description": "Allowed namespaces; '*' = all",
+          "items": {
+            "type": "string"
+          },
+          "title": "Namespaces",
+          "type": "array"
+        },
+        "excludeNamespaces": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Excludenamespaces",
+          "type": "array"
+        },
+        "cidrs": {
+          "description": "Network ranges probes may touch",
+          "items": {
+            "type": "string"
+          },
+          "title": "Cidrs",
+          "type": "array"
+        },
+        "repos": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Repos",
+          "type": "array"
+        },
+        "techniques": {
+          "description": "Allowlisted technique ids (validation only)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Techniques",
+          "type": "array"
+        }
+      },
+      "title": "Scope",
+      "type": "object"
+    },
+    "TargetType": {
+      "enum": [
+        "aws_account",
+        "eks_cluster",
+        "kubernetes",
+        "github_repo"
+      ],
+      "title": "TargetType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "type": {
+      "$ref": "#/$defs/TargetType"
+    },
+    "mode": {
+      "$ref": "#/$defs/Mode",
+      "default": "read_only"
+    },
+    "sandbox": {
+      "default": false,
+      "description": "Declared sandbox; validation connections must be sandboxes",
+      "title": "Sandbox",
+      "type": "boolean"
+    },
+    "auth": {
+      "discriminator": {
+        "mapping": {
+          "aws_web_identity": "#/$defs/AwsWebIdentity",
+          "github_app": "#/$defs/GithubApp",
+          "kube_exec": "#/$defs/KubeExec",
+          "kube_oidc": "#/$defs/KubeOidc"
+        },
+        "propertyName": "method"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/AwsWebIdentity"
+        },
+        {
+          "$ref": "#/$defs/KubeExec"
+        },
+        {
+          "$ref": "#/$defs/KubeOidc"
+        },
+        {
+          "$ref": "#/$defs/GithubApp"
+        }
+      ],
+      "title": "Auth"
+    },
+    "scope": {
+      "$ref": "#/$defs/Scope"
+    },
+    "owner": {
+      "title": "Owner",
+      "type": "string"
+    },
+    "approvedBy": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approvedby"
+    },
+    "expiresAt": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expiresat"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "type",
+    "auth",
+    "scope",
+    "owner"
+  ],
+  "title": "Connection",
+  "type": "object"
+}

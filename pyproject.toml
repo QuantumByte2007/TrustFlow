@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trustflow"
+version = "0.1.0.dev0"
+description = "Contract-driven Zero Trust GitOps and continuous threat exposure management for Kubernetes and cloud"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0 (proposed, see docs/adr/0004-licence.md)" }
+dependencies = [
+  "pydantic>=2.6",
+  "networkx>=3.2",
+  "pyyaml>=6.0",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+aws = ["boto3>=1.34"]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+trustflow = "trustflow.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+trustflow = ["api/static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,346 @@
+{
+  "$defs": {
+    "CrownJewel": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/Value"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Team that receives remediations and SLAs",
+          "title": "Owner"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "CrownJewel",
+      "type": "object"
+    },
+    "Detection": {
+      "enum": [
+        "yes",
+        "no",
+        "untested"
+      ],
+      "title": "Detection",
+      "type": "string"
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "from": {
+          "$ref": "#/$defs/NodeRef"
+        },
+        "to": {
+          "$ref": "#/$defs/NodeRef"
+        },
+        "kind": {
+          "description": "Edge kind in KubeHound/BloodHound style, e.g. CE_PRIV_MOUNT",
+          "title": "Kind",
+          "type": "string"
+        },
+        "source": {
+          "description": "Producer, e.g. collector/kubehound@1.6.7 or manual/review-2026-12-14",
+          "title": "Source",
+          "type": "string"
+        },
+        "intended": {
+          "default": false,
+          "description": "True when a SecurityContract declares this edge",
+          "title": "Intended",
+          "type": "boolean"
+        },
+        "status": {
+          "$ref": "#/$defs/EdgeStatus",
+          "default": "static"
+        },
+        "detected": {
+          "$ref": "#/$defs/Detection",
+          "default": "untested"
+        },
+        "precondition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Precondition"
+        },
+        "preconditionLikelihood": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Chance the precondition holds; required for conditional edges",
+          "title": "Preconditionlikelihood"
+        },
+        "difficulty": {
+          "default": 1.0,
+          "description": "Chance an attacker succeeds at the step once it exists (1 = trivial)",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Difficulty",
+          "type": "number"
+        },
+        "attack": {
+          "description": "MITRE ATT&CK technique ids",
+          "items": {
+            "type": "string"
+          },
+          "title": "Attack",
+          "type": "array"
+        },
+        "controls": {
+          "description": "Framework controls, e.g. 'CIS 5.2.2'",
+          "items": {
+            "type": "string"
+          },
+          "title": "Controls",
+          "type": "array"
+        },
+        "evidence": {
+          "description": "Evidence ids or file:line references",
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "paths": {
+          "description": "Optional labels of named paths (reports)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Paths",
+          "type": "array"
+        },
+        "firstSeen": {
+          "format": "date-time",
+          "title": "Firstseen",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to",
+        "kind",
+        "source"
+      ],
+      "title": "Edge",
+      "type": "object"
+    },
+    "EdgeStatus": {
+      "description": "How much we know about an edge. Only validation moves an edge to validated/refuted.",
+      "enum": [
+        "conditional",
+        "static",
+        "validated",
+        "refuted"
+      ],
+      "title": "EdgeStatus",
+      "type": "string"
+    },
+    "EntryPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "description": "Attacker profile, e.g. internet, any-pod, repo-write, insider",
+          "title": "Profile",
+          "type": "string"
+        },
+        "weight": {
+          "description": "How likely this starting position is (1 = anyone)",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "profile",
+        "weight"
+      ],
+      "title": "EntryPoint",
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "crownJewel": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CrownJewel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "entry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntryPoint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fixEffort": {
+          "anyOf": [
+            {
+              "enum": [
+                "S",
+                "M",
+                "L"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Effort to remove this node as a pivot (S=1, M=3, L=8 person-days)",
+          "title": "Fixeffort"
+        },
+        "fix": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The control that removes this pivot",
+          "title": "Fix"
+        },
+        "evidence": {
+          "description": "file:line or object references",
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name"
+      ],
+      "title": "Node",
+      "type": "object"
+    },
+    "NodeRef": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "description": "Node kind, e.g. Pod, ServiceAccount, IAMRole, Secret",
+          "title": "Kind",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "title": "NodeRef",
+      "type": "object"
+    },
+    "Value": {
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "Value",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "trustflow.io/v1alpha1",
+      "default": "trustflow.io/v1alpha1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "takenAt": {
+      "format": "date-time",
+      "title": "Takenat",
+      "type": "string"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/Node"
+      },
+      "title": "Nodes",
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/Edge"
+      },
+      "title": "Edges",
+      "type": "array"
+    }
+  },
+  "required": [
+    "name",
+    "nodes",
+    "edges"
+  ],
+  "title": "GraphSnapshot",
+  "type": "object"
+}

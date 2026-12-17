@@ -1,0 +1,32 @@
+# Example: fail a pull request that opens a new path to a crown jewel.
+# Needs the static graph builder (axis 2, weeks 3-4) to produce graph.yaml from the repository's
+# Terraform, Kustomize and Argo CD manifests. Until then, point BASE/HEAD at committed snapshots.
+name: graph-gate
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Build graphs for base and head
+        run: |
+          git worktree add /tmp/base "${{ github.event.pull_request.base.sha }}"
+          trustflow build-static /tmp/base -o /tmp/base.yaml   # axis 2: not implemented yet
+          trustflow build-static . -o /tmp/head.yaml
+      - name: Gate
+        run: trustflow diff /tmp/base.yaml /tmp/head.yaml --fail-on track --format md | tee /tmp/gate.md
+      - name: Comment on the PR
+        if: always()
+        run: gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/gate.md
+        env:
+          GH_TOKEN: ${{ github.token }}

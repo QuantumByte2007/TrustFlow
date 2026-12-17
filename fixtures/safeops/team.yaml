@@ -1,0 +1,11 @@
+# Example team file: edit names and roles to match yours. Roles: governance, approver, analyst, validator,
+# remediation-owner, admin. Agents cannot hold governance or approver.
+schemaVersion: trustflow.io/v1alpha1
+members:
+  - {id: faik, name: Faik Mohammed Amine, roles: [validator, analyst]}
+  - {id: maryam, name: Maryam, roles: [validator, remediation-owner], owns: [platform-identity]}
+  - {id: aya, name: Aya, roles: [analyst, remediation-owner], owns: [platform-data, billing]}
+  - {id: hiba, name: Hiba, roles: [validator, remediation-owner], owns: [platform-notifications, platform-queue]}
+  - {id: governance-lead, name: Governance lead (to name), roles: [governance, approver]}
+  - {id: admin, name: TrustFlow admin, roles: [admin]}
+  - {id: validator-agent, name: Validation agent, kind: agent, roles: [validator]}

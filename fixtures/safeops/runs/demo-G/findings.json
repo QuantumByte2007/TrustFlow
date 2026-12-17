@@ -1,0 +1,44 @@
+[
+  {
+    "id": "run-20261215T080233Z-G-BOOKINGS",
+    "title": "G: Any compromised pod (any namespace) -> Citizens' tickets and appointments (all tenants)",
+    "path_id": "G",
+    "jewel": "BOOKINGS",
+    "jewel_value": "medium",
+    "owner": "platform-queue",
+    "tier": "Attend",
+    "likelihood": 1.0,
+    "status": "proven",
+    "hops": [
+      {
+        "from": "POD_ANY",
+        "to": "LOKI",
+        "edge": "e27",
+        "status": "validated",
+        "proven": true
+      },
+      {
+        "from": "LOKI",
+        "to": "CAP_IDS",
+        "edge": "e28",
+        "status": "validated",
+        "proven": true
+      },
+      {
+        "from": "CAP_IDS",
+        "to": "BOOKINGS",
+        "edge": "e29",
+        "status": "validated",
+        "proven": true
+      }
+    ],
+    "run_id": "run-20261215T080233Z",
+    "validated_edges": [
+      "e27",
+      "e28",
+      "e29"
+    ],
+    "refuted_edges": [],
+    "recommended_fix": "Loki (auth_enabled false, no NetworkPolicy in observability): Auth on Loki (gateway) and a NetworkPolicy limiting port 3100 to Alloy and Grafana [M]"
+  }
+]

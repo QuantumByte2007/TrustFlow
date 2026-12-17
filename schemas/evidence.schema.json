@@ -1,0 +1,131 @@
+{
+  "$defs": {
+    "SecretFingerprint": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "length": {
+          "title": "Length",
+          "type": "integer"
+        },
+        "sha256Prefix": {
+          "maxLength": 12,
+          "minLength": 12,
+          "title": "Sha256Prefix",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "length",
+        "sha256Prefix"
+      ],
+      "title": "SecretFingerprint",
+      "type": "object"
+    },
+    "Verdict": {
+      "enum": [
+        "holds",
+        "blocked",
+        "error"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "edgeId": {
+      "title": "Edgeid",
+      "type": "string"
+    },
+    "connectionId": {
+      "description": "Connection the action ran through",
+      "title": "Connectionid",
+      "type": "string"
+    },
+    "action": {
+      "description": "Command or API call, as run (no secret values)",
+      "title": "Action",
+      "type": "string"
+    },
+    "target": {
+      "title": "Target",
+      "type": "string"
+    },
+    "dryRun": {
+      "title": "Dryrun",
+      "type": "boolean"
+    },
+    "passCondition": {
+      "description": "The coded condition that decides the verdict",
+      "title": "Passcondition",
+      "type": "string"
+    },
+    "verdict": {
+      "$ref": "#/$defs/Verdict"
+    },
+    "detected": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Did a detection fire within the window?",
+      "title": "Detected"
+    },
+    "outputExcerpt": {
+      "default": "",
+      "maxLength": 4000,
+      "title": "Outputexcerpt",
+      "type": "string"
+    },
+    "secrets": {
+      "items": {
+        "$ref": "#/$defs/SecretFingerprint"
+      },
+      "title": "Secrets",
+      "type": "array"
+    },
+    "approvedBy": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approvedby"
+    },
+    "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "edgeId",
+    "connectionId",
+    "action",
+    "target",
+    "dryRun",
+    "passCondition",
+    "verdict"
+  ],
+  "title": "Evidence",
+  "type": "object"
+}
