@@ -1,4 +1,5 @@
-"""Validation: plan, run, evidence, graph update and findings.
+"""Validation domain: which checks prove a path, what scope and roles allow, and the run record. No I/O:
+checks run through a CheckRunner (validation/adapters/runners.py) and projects are loaded by bootstrap.py.
 
 A project directory holds graph.yaml, playbook.yaml, connections.yaml and team.yaml (fixtures/safeops is one).
 The kit (the PoC scripts) lives elsewhere and keeps its own guard rails in config.env. TrustFlow chooses which
@@ -7,21 +8,16 @@ findings.
 """
 from __future__ import annotations
 
-import csv
-import os
-import subprocess
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-import yaml
-
-from trustflow.governance.domain.scope import Action, check as scope_check
-from trustflow.exposure.domain.analysis import Analysis, analyze
-from trustflow.exposure.domain.model import Assumptions
 from trustflow.contracts.connection import Connection
 from trustflow.contracts.graph import GraphSnapshot
 from trustflow.contracts.validation import Check, Playbook, RunRecord, StepResult, Team
+from trustflow.exposure.api import Analysis, Assumptions, analyze
+from trustflow.governance.api import Action, check_scope as scope_check
+from trustflow.validation.ports import CheckRunner
 
 KIT_RESULT_TO_VERDICT = {"PASS": "holds", "FAIL": "blocked", "ERROR": "error", "SKIP": None, "MISSING": None}
 
@@ -33,20 +29,6 @@ class Project:
     connections: dict[str, Connection]
     team: Team
     root: Path
-
-    @classmethod
-    def load(cls, root: str | Path) -> "Project":
-        from trustflow.cli import load_connections
-        from trustflow.exposure.domain.model import load_snapshot
-
-        root = Path(root)
-        return cls(
-            graph=load_snapshot(root / "graph.yaml"),
-            playbook=Playbook.model_validate(yaml.safe_load((root / "playbook.yaml").read_text())),
-            connections=load_connections(root / "connections.yaml"),
-            team=Team.model_validate(yaml.safe_load((root / "team.yaml").read_text())),
-            root=root,
-        )
 
 
 @dataclass
@@ -138,28 +120,9 @@ def plan(project: Project, *, operator: str, connection_id: str, path_id: str | 
                 live=live, checks=planned)
 
 
-def authorize_live(project: Project, operator: str, approved_by: str | None) -> list[str]:
-    """Return the reasons a live run is refused (empty = allowed). Four-eyes, human approver, not the operator."""
-    problems: list[str] = []
-    if approved_by is None:
-        return ["a live run needs --approved-by <member with the approver role>"]
-    approver = project.team.get(approved_by)
-    if approver is None:
-        problems.append(f"approver {approved_by} is not in team.yaml")
-    else:
-        if "approver" not in approver.roles:
-            problems.append(f"{approved_by} does not hold the approver role")
-        if approver.kind != "human":
-            problems.append(f"{approved_by} is not human: an agent cannot approve a live run")
-    if approved_by == operator:
-        problems.append("the operator cannot approve their own run (four-eyes)")
-    return problems
-
-
-def run(project: Project, p: Plan, kit_dir: str | Path, *, approved_by: str | None = None,
-        run_id: str | None = None, env: dict | None = None,
-        runner=None) -> RunRecord:
-    """Run the planned, allowed checks via the kit and collect results. `runner` is injectable for tests."""
+def run(project: Project, p: Plan, kit_dir: str | Path, *, runner: CheckRunner, approved_by: str | None = None,
+        run_id: str | None = None, env: dict | None = None) -> RunRecord:
+    """Run the planned, allowed checks with `runner` (the kit, or the demo) and collect the results."""
     run_id = run_id or datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%SZ")
     live = p.live and any(pc.needs_approval for pc in p.runnable)
     rec = RunRecord(id=run_id, graph=project.graph.name, playbook=project.playbook.name,
@@ -169,7 +132,7 @@ def run(project: Project, p: Plan, kit_dir: str | Path, *, approved_by: str | No
                     checks=[pc.check.id for pc in p.runnable],
                     denied={pc.check.id: pc.denies for pc in p.checks if not pc.allowed})
     label_map = {r.label: (c, r) for c in project.playbook.checks for r in c.results}
-    results = (runner or _kit_runner)(project, p, kit_dir, run_id, approved_by if live else None, env or {})
+    results = runner(project, p, kit_dir, run_id, approved_by if live else None, env or {})
     for label, (kit_result, detail, log) in results.items():
         c, r = label_map.get(label, (None, None))
         if r is None:
@@ -179,46 +142,3 @@ def run(project: Project, p: Plan, kit_dir: str | Path, *, approved_by: str | No
                                     strength=r.strength, detail=detail, log=log))
     rec.finished_at = datetime.now(timezone.utc)
     return rec
-
-
-def demo_runner(project: Project, p: Plan, kit_dir, run_id, approved_by, extra_env) -> dict[str, tuple]:
-    """No cluster, no kit: mark every result of every runnable check as PASS, clearly labelled as a demo.
-    Lets a technical user see the whole validate -> findings -> report flow locally before they have a sandbox."""
-    out: dict[str, tuple] = {}
-    runnable_ids = {pc.check.id for pc in p.runnable}
-    for c in project.playbook.checks:
-        if c.id not in runnable_ids:
-            continue
-        for r in c.results:
-            out[r.label] = ("PASS", f"demo run (no cluster): would check — {r.pass_condition}", None)
-    return out
-
-
-def _kit_runner(project: Project, p: Plan, kit_dir, run_id, approved_by, extra_env) -> dict[str, tuple]:
-    """Run each allowed check's script, then read evidence/<run_id>/results.tsv. One script per check."""
-    kit_dir = Path(kit_dir)
-    env = {**os.environ, "RUN_ID": run_id, **extra_env}
-    live = p.live and any(pc.needs_approval for pc in p.runnable)
-    for pc in p.runnable:
-        if pc.needs_approval and live:
-            for k, v in pc.check.gates.items():
-                env[k] = v
-    for pc in p.runnable:
-        script = kit_dir / pc.check.script
-        if not script.exists():
-            continue
-        try:
-            subprocess.run(["bash", str(script)], cwd=kit_dir, env=env, timeout=pc.check.timeout_seconds,
-                           capture_output=True, text=True)
-        except subprocess.TimeoutExpired:
-            pass
-    tsv = kit_dir / "evidence" / run_id / "results.tsv"
-    out: dict[str, tuple] = {}
-    log_dir = f"evidence/{run_id}"
-    if tsv.exists():
-        with tsv.open() as f:
-            for row in csv.reader(f, delimiter="\t"):
-                if len(row) >= 4:
-                    script_stem, verdict, label, detail = row[0], row[1], row[2], row[3]
-                    out[label] = (verdict, detail, f"{log_dir}/{script_stem}.log")
-    return out

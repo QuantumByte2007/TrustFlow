@@ -10,11 +10,8 @@ explicit, editable assumption; `Assumptions` is passed around so a sensitivity r
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from pathlib import Path
 
 import networkx as nx
-import yaml
-
 from trustflow.contracts.graph import GraphSnapshot
 
 
@@ -30,12 +27,6 @@ class Assumptions:
 
     def shifted(self, delta: float) -> "Assumptions":
         return replace(self, shift=delta)
-
-
-def load_snapshot(path: str | Path) -> GraphSnapshot:
-    text = Path(path).read_text(encoding="utf-8")
-    data = yaml.safe_load(text)
-    return GraphSnapshot.model_validate(data)
 
 
 def edge_likelihood(attrs: dict, a: Assumptions) -> float:

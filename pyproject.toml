@@ -19,7 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 aws = ["boto3>=1.34"]
-dev = ["pytest>=8", "httpx>=0.27"]
+dev = ["pytest>=8", "httpx>=0.27", "import-linter>=2.1"]
 
 [project.scripts]
 trustflow = "trustflow.cli:main"
@@ -33,3 +33,67 @@ trustflow = ["web/static/**/*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+# Coupling rules of ADR 0005 (docs/design/02-architecture.md, section 5). Run: lint-imports
+[tool.importlinter]
+root_package = "trustflow"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "contracts depend on no module"
+type = "forbidden"
+source_modules = ["trustflow.contracts"]
+forbidden_modules = ["trustflow.exposure", "trustflow.discovery", "trustflow.governance", "trustflow.validation",
+                     "trustflow.findings", "trustflow.web", "trustflow.cli", "trustflow.bootstrap"]
+
+[[tool.importlinter.contracts]]
+name = "modules never import the web layer, the CLI or the composition root"
+type = "forbidden"
+source_modules = ["trustflow.exposure", "trustflow.discovery", "trustflow.governance", "trustflow.validation",
+                  "trustflow.findings"]
+forbidden_modules = ["trustflow.web", "trustflow.cli", "trustflow.bootstrap"]
+
+[[tool.importlinter.contracts]]
+name = "domain code does no file, HTTP or YAML I/O"
+type = "forbidden"
+source_modules = ["trustflow.exposure.domain", "trustflow.governance.domain", "trustflow.validation.domain",
+                  "trustflow.findings.domain"]
+forbidden_modules = ["yaml", "fastapi", "starlette", "uvicorn"]
+
+[[tool.importlinter.contracts]]
+name = "domain code never imports adapters"
+type = "forbidden"
+source_modules = ["trustflow.exposure.domain", "trustflow.governance.domain", "trustflow.validation.domain",
+                  "trustflow.findings.domain"]
+forbidden_modules = ["trustflow.exposure.adapters", "trustflow.discovery.adapters", "trustflow.governance.adapters",
+                     "trustflow.validation.adapters", "trustflow.findings.adapters"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "modules use each other only through api.py"
+type = "forbidden"
+source_modules = ["trustflow.validation.domain", "trustflow.findings.domain", "trustflow.governance.domain",
+                  "trustflow.exposure.domain", "trustflow.discovery.adapters"]
+forbidden_modules = ["trustflow.exposure.domain", "trustflow.exposure.adapters", "trustflow.exposure.ports",
+                     "trustflow.governance.domain", "trustflow.governance.adapters",
+                     "trustflow.validation.domain", "trustflow.validation.adapters", "trustflow.validation.ports",
+                     "trustflow.findings.domain", "trustflow.findings.adapters", "trustflow.discovery.adapters"]
+ignored_imports = [
+    "trustflow.exposure.domain.** -> trustflow.exposure.domain.**",
+    "trustflow.governance.domain.** -> trustflow.governance.domain.**",
+    "trustflow.validation.domain.** -> trustflow.validation.domain.**",
+    "trustflow.validation.domain.** -> trustflow.validation.ports",
+    "trustflow.findings.domain.** -> trustflow.findings.domain.**",
+]
+allow_indirect_imports = true
+unmatched_ignored_imports_alerting = "none"  # a module's own files may import each other
+
+[[tool.importlinter.contracts]]
+name = "the web layer and the CLI use modules only through api.py and bootstrap"
+type = "forbidden"
+source_modules = ["trustflow.web", "trustflow.cli"]
+forbidden_modules = ["trustflow.exposure.domain", "trustflow.exposure.adapters", "trustflow.exposure.ports",
+                     "trustflow.governance.domain", "trustflow.governance.adapters",
+                     "trustflow.validation.domain", "trustflow.validation.adapters", "trustflow.validation.ports",
+                     "trustflow.findings.domain", "trustflow.findings.adapters", "trustflow.discovery.adapters"]
+allow_indirect_imports = true

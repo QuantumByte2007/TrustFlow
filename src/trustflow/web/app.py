@@ -10,13 +10,11 @@ from fastapi import FastAPI, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from trustflow.exposure.domain import views as dashboard
-from trustflow.governance.adapters.auth import describe
-from trustflow.governance.domain.scope import Action, Decision, check
-from trustflow.exposure.adapters.opengraph import to_opengraph
-from trustflow.exposure.domain.analysis import analyze, exposure_score
-from trustflow.exposure.domain.model import Assumptions, load_snapshot, to_networkx
-from trustflow.exposure.domain.rules import Tier
+from trustflow import bootstrap
+from trustflow.exposure.api import Assumptions, Tier, analyze, diff, exposure_score, to_networkx, to_opengraph
+from trustflow.exposure.api import views as dashboard
+from trustflow.governance.api import Action, Decision, check_scope as check, describe_auth as describe
+from trustflow.validation.api import plan as make_plan
 
 STATIC = Path(__file__).parent / "static"
 
@@ -35,21 +33,18 @@ def _projection(snap, ranking, a: Assumptions) -> list[dict]:
 
 
 def create_app(graph_path: str, connections_path: str, snapshots_dir: str | None = None) -> FastAPI:
-    from trustflow.cli import load_connections
-
-    snap = load_snapshot(graph_path)
-    conns = load_connections(connections_path)
+    snap = bootstrap.snapshots.load(graph_path)
+    conns = bootstrap.load_connections(connections_path)
     a = Assumptions()
     res = analyze(snap, a)
     g = to_networkx(snap, a)
     app = FastAPI(title="TrustFlow", version="0.1.0.dev0")
     hist_dir = Path(snapshots_dir) if snapshots_dir else Path(graph_path).parent / "snapshots"
-    hist = dashboard.history(hist_dir, a)
+    hist = dashboard.history(bootstrap.snapshots.history(hist_dir), a)
     previous = None
     earlier = [h for h in hist if h["takenAt"] < snap.taken_at]
     if earlier:
-        from trustflow.exposure.domain.diff import diff
-        base = load_snapshot(hist_dir / earlier[-1]["file"])
+        base = bootstrap.snapshots.load(hist_dir / earlier[-1]["file"])
         d = diff(base, snap, a)
         previous = {"file": earlier[-1]["file"], "takenAt": earlier[-1]["takenAt"], "newPaths": len(d.new_paths),
                     "removedPaths": len(d.removed_paths), "escalated": len(d.escalated_paths),
@@ -125,10 +120,9 @@ def create_app(graph_path: str, connections_path: str, snapshots_dir: str | None
     # ---- validation (actors, playbook coverage, plan, latest findings) ----
     project = None
     try:
-        from trustflow.validation.domain.engine import Project
         proj_dir = Path(graph_path).parent
-        if (proj_dir / "playbook.yaml").exists() and (proj_dir / "team.yaml").exists():
-            project = Project.load(proj_dir)
+        if bootstrap.is_validation_project(proj_dir):
+            project = bootstrap.load_project(proj_dir)
     except Exception:
         project = None
 
@@ -167,7 +161,6 @@ def create_app(graph_path: str, connections_path: str, snapshots_dir: str | None
 
     @app.get("/api/validation/plan")
     def validation_plan(operator: str, connection: str, path: str | None = None, live: bool = False):
-        from trustflow.validation.domain.engine import plan as make_plan
         if not project:
             return {"checks": []}
         p = make_plan(project, operator=operator, connection_id=connection, path_id=path, live=live, a=a)
@@ -181,15 +174,8 @@ def create_app(graph_path: str, connections_path: str, snapshots_dir: str | None
         """The newest run under <project>/runs/, if any."""
         if not project:
             return {"runs": [], "latest": None}
-        runs_dir = project.root / "runs"
-        runs = sorted((d.name for d in runs_dir.glob("*") if (d / "findings.json").exists()), reverse=True) if runs_dir.exists() else []
-        latest = None
-        if runs:
-            import json as _json
-            d = runs_dir / runs[0]
-            latest = {"id": runs[0], "findings": _json.loads((d / "findings.json").read_text()),
-                      "run": _json.loads((d / "run.json").read_text())}
-        return {"runs": runs, "latest": latest}
+        runs = bootstrap.list_runs(project.root)
+        return {"runs": runs, "latest": bootstrap.read_run(project.root, runs[0]) if runs else None}
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 

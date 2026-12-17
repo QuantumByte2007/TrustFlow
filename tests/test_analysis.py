@@ -4,8 +4,9 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-from trustflow.exposure.domain import Assumptions, analyze, exhaustive_min_cuts, load_snapshot, to_networkx, weighted_min_cut
-from trustflow.exposure.domain.analysis import exposure_score
+from trustflow.bootstrap import load_snapshot
+from trustflow.exposure.api import (Assumptions, analyze, exhaustive_min_cuts, exposure_score, to_networkx,
+                                    weighted_min_cut)
 
 FIXTURE = Path(__file__).parent.parent / "fixtures" / "safeops" / "graph.yaml"
 BEFORE_G = Path(__file__).parent.parent / "fixtures" / "safeops" / "snapshots" / "2026-12-14T23-00Z.yaml"

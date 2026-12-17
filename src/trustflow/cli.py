@@ -17,19 +17,15 @@ import json
 import sys
 from pathlib import Path
 
-import yaml
-
-from trustflow.governance.domain.scope import Action, check
-from trustflow.exposure.adapters.opengraph import to_opengraph
-from trustflow.exposure.domain import analyze, load_snapshot
-from trustflow.exposure.domain.rules import Tier
+from trustflow import bootstrap
 from trustflow.contracts import Connection, Evidence, GraphSnapshot, SecurityContract
+from trustflow.discovery import api as discovery
+from trustflow.exposure.api import Tier, analyze, diff, merge, render_markdown, to_opengraph
+from trustflow.governance.api import Action, check_scope as check
+from trustflow.validation import api as validation
 
-
-def load_connections(path: str) -> dict[str, Connection]:
-    items = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or []
-    conns = [Connection.model_validate(c) for c in items]
-    return {c.id: c for c in conns}
+load_snapshot = bootstrap.load_snapshot
+load_connections = bootstrap.load_connections
 
 
 def cmd_analyze(args) -> int:
@@ -88,8 +84,6 @@ def cmd_schemas(args) -> int:
 def cmd_diff(args) -> int:
     from dataclasses import asdict
 
-    from trustflow.exposure.domain.diff import diff, render_markdown
-
     d = diff(load_snapshot(args.base), load_snapshot(args.head))
     passed, reasons = d.gate(args.fail_on)
     if args.format == "json":
@@ -105,18 +99,9 @@ def cmd_diff(args) -> int:
     return 0 if passed else 1
 
 
-def _write_snapshot(snap: GraphSnapshot, path: str) -> None:
-    out = Path(path)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(yaml.safe_dump(snap.model_dump(by_alias=True, mode="json", exclude_none=True), sort_keys=False,
-                                  width=120), encoding="utf-8")
-
-
 def cmd_adapt(args) -> int:
-    from trustflow.discovery.adapters import kubescape
-
-    snap, summary = kubescape.load(args.report, args.name)
-    _write_snapshot(snap, args.output)
+    snap, summary = discovery.ingest(args.tool, args.report, args.name)
+    bootstrap.save_snapshot(snap, args.output)
     print(f"wrote {args.output}: {len(snap.nodes)} nodes, {len(snap.edges)} edges "
           f"({summary['mapped']} of {summary['failed']} failed controls mapped)")
     if summary["ignored_controls"]:
@@ -125,10 +110,8 @@ def cmd_adapt(args) -> int:
 
 
 def cmd_merge(args) -> int:
-    from trustflow.exposure.domain.merge import merge
-
     snap = merge([load_snapshot(p) for p in args.inputs], args.name)
-    _write_snapshot(snap, args.output)
+    bootstrap.save_snapshot(snap, args.output)
     print(f"wrote {args.output}: {len(snap.nodes)} nodes, {len(snap.edges)} edges")
     return 0
 
@@ -137,19 +120,18 @@ def cmd_serve(args) -> int:
     import uvicorn
 
     from trustflow.web.app import create_app
+
     uvicorn.run(create_app(args.graph, args.connections, args.snapshots), host=args.host, port=args.port)
     return 0
 
 
 def _validation_project(args):
-    from trustflow.validation.domain.engine import Project
-    return Project.load(args.project)
+    return bootstrap.load_project(args.project)
 
 
 def cmd_validate_plan(args) -> int:
-    from trustflow.validation.domain.engine import plan
     proj = _validation_project(args)
-    p = plan(proj, operator=args.operator, connection_id=args.connection, path_id=args.path,
+    p = validation.plan(proj, operator=args.operator, connection_id=args.connection, path_id=args.path,
              check_ids=args.check or None, live=args.live)
     if args.json:
         print(json.dumps({"path": p.path_id, "operator": p.operator, "operatorKind": p.operator_kind,
@@ -177,40 +159,29 @@ def cmd_validate_plan(args) -> int:
 
 
 def cmd_validate_run(args) -> int:
-    from trustflow.validation.domain.engine import authorize_live, plan, run
-    from trustflow.findings.domain.findings import apply_to_graph, evidence_of, findings_from
-    from trustflow.findings.domain.report import findings_markdown, owner_notifications
+    from trustflow.exposure.api import apply_evidence
+    from trustflow.findings.api import findings_from, findings_markdown, owner_notifications
+    from trustflow.governance.api import authorize_live
     proj = _validation_project(args)
-    p = plan(proj, operator=args.operator, connection_id=args.connection, path_id=args.path,
+    p = validation.plan(proj, operator=args.operator, connection_id=args.connection, path_id=args.path,
              check_ids=args.check or None, live=args.live)
     needs_live = any(pc.needs_approval and pc.allowed for pc in p.checks)
     if args.live and needs_live:
-        problems = authorize_live(proj, args.operator, args.approved_by)
+        problems = authorize_live(proj.team, args.operator, args.approved_by)
         if problems:
             print("Live run refused:\n  " + "\n  ".join(problems))
             return 3
     if not p.runnable:
         print("Nothing runnable in this plan. Run `validate plan` to see why.")
         return 1
-    if args.demo:
-        from trustflow.validation.domain.engine import demo_runner
-        rec = run(proj, p, args.kit or ".", approved_by=args.approved_by, runner=demo_runner)
-    else:
-        rec = run(proj, p, args.kit, approved_by=args.approved_by)
-    g_after, changes = apply_to_graph(proj.graph, rec)
+    runner = validation.demo_runner if args.demo else validation.kit_runner
+    rec = validation.run(proj, p, args.kit or ".", approved_by=args.approved_by, runner=runner)
+    g_after, changes = apply_evidence(proj.graph, rec)
     findings = findings_from(proj.graph, g_after, rec)
-    outdir = Path(args.output or (proj.root / "runs" / rec.id))
-    outdir.mkdir(parents=True, exist_ok=True)
-    (outdir / "run.json").write_text(rec.model_dump_json(by_alias=True, indent=2))
-    ev = evidence_of(rec, args.connection)
-    (outdir / "evidence.json").write_text(json.dumps([e.model_dump(by_alias=True, mode="json") for e in ev], indent=2))
-    (outdir / "graph.yaml").write_text(yaml.safe_dump(g_after.model_dump(by_alias=True, mode="json", exclude_none=True),
-                                                      sort_keys=False, width=120))
-    (outdir / "findings.json").write_text(json.dumps([f.__dict__ for f in findings], indent=2, default=str))
     md = findings_markdown(findings, rec, changes)
-    (outdir / "findings.md").write_text(md)
     notes = owner_notifications(findings, rec)
-    (outdir / "notifications.json").write_text(json.dumps(notes, indent=2))
+    outdir = bootstrap.write_run(args.output or (proj.root / "runs" / rec.id), rec,
+                                 validation.evidence_of(rec, args.connection), g_after, findings, md, notes)
     if args.json:
         print(json.dumps({"run": rec.id, "changes": changes, "findings": [f.__dict__ for f in findings],
                           "output": str(outdir)}, indent=2, default=str))
@@ -237,6 +208,10 @@ def cmd_actors(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Windows consoles and pipes default to cp1252, which cannot print the reports' arrows and badges.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(prog="trustflow")
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("analyze"); a.add_argument("graph"); a.add_argument("--json", action="store_true"); a.set_defaults(f=cmd_analyze)
@@ -250,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
     df = sub.add_parser("diff"); df.add_argument("base"); df.add_argument("head")
     df.add_argument("--fail-on", default="Track", type=str.title, choices=[t.value for t in Tier])
     df.add_argument("--format", default="text", choices=["text", "md", "json"]); df.set_defaults(f=cmd_diff)
-    ad = sub.add_parser("adapt"); ad.add_argument("tool", choices=["kubescape"]); ad.add_argument("report")
+    ad = sub.add_parser("adapt"); ad.add_argument("tool", choices=discovery.supported_tools()); ad.add_argument("report")
     ad.add_argument("-o", "--output", required=True); ad.add_argument("--name"); ad.set_defaults(f=cmd_adapt)
     mg = sub.add_parser("merge"); mg.add_argument("inputs", nargs="+"); mg.add_argument("-o", "--output", required=True)
     mg.add_argument("--name", default="merged"); mg.set_defaults(f=cmd_merge)

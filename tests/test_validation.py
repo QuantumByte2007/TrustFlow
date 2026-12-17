@@ -2,16 +2,18 @@ from pathlib import Path
 
 import pytest
 
-from trustflow.validation.domain.engine import Project, authorize_live, demo_runner, plan, run
-from trustflow.findings.domain.findings import apply_to_graph, evidence_of, findings_from
-from trustflow.findings.domain.report import findings_markdown, owner_notifications
+from trustflow import bootstrap
+from trustflow.exposure.api import apply_evidence as apply_to_graph
+from trustflow.findings.api import findings_from, findings_markdown, owner_notifications
+from trustflow.governance.api import authorize_live
+from trustflow.validation.api import demo_runner, evidence_of, plan, run
 
 ROOT = Path(__file__).parent.parent / "fixtures" / "safeops"
 
 
 @pytest.fixture
 def project():
-    return Project.load(ROOT)
+    return bootstrap.load_project(ROOT)
 
 
 def _demo_run(project, operator="faik", path="G", approver="governance-lead"):
@@ -38,16 +40,16 @@ def test_analyst_without_validator_role_is_denied(project):
 
 
 def test_live_needs_approval_and_four_eyes(project):
-    assert authorize_live(project, "faik", None)            # no approver
-    assert authorize_live(project, "faik", "faik")          # self
-    assert authorize_live(project, "faik", "validator-agent")  # agent
-    assert authorize_live(project, "faik", "governance-lead") == []  # ok
+    assert authorize_live(project.team, "faik", None)            # no approver
+    assert authorize_live(project.team, "faik", "faik")          # self
+    assert authorize_live(project.team, "faik", "validator-agent")  # agent
+    assert authorize_live(project.team, "faik", "governance-lead") == []  # ok
 
 
 def test_agent_can_run_but_not_approve(project):
     p = plan(project, operator="validator-agent", connection_id="sandbox-eks", path_id="G", live=True)
     assert p.operator_kind == "agent" and p.runnable
-    assert "not human" in " ".join(authorize_live(project, "validator-agent", "validator-agent"))
+    assert "not human" in " ".join(authorize_live(project.team, "validator-agent", "validator-agent"))
 
 
 def test_scope_blocks_technique_not_on_allowlist(project):

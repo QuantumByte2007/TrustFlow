@@ -283,7 +283,7 @@ the policy. An agent never holds the approver role (already enforced in `team.ya
 
 | # | Question |
 | --- | --- |
-| Q1 | ~~Validated vs refuted~~ **Decided 2026-12-17:** the latest exercised result wins; within one run, one holding technique validates the edge. Code: `src/trustflow/graph/rules.py` |
+| Q1 | ~~Validated vs refuted~~ **Decided 2026-12-17:** the latest exercised result wins; within one run, one holding technique validates the edge. Code: `src/trustflow/exposure/domain/rules.py` |
 | Q2 | Is one campaign approval enough for an agentic session that runs several live techniques, or must each live step be approved? Proposal: one approval per campaign, with an explicit technique list |
 | Q3 | Do we ever offer a raw shell? Proposal: no, until a real need appears |
 | Q4 | Which Ollama model? Needs tool calling; test two or three on the kind test bench and keep the one that follows the tool schemas best |

@@ -1,6 +1,6 @@
 """Data for the dashboard widgets (modelled on the RBVM dashboard: hero, strip, chips, SLA scatter, sankey).
 
-Every number is computed from snapshots on disk. Nothing here is sampled or simulated.
+Every number is computed from snapshots (loaded by a SnapshotRepository). Nothing here is sampled or simulated.
 
 SLA clock: a path exists from the moment its newest edge was first seen, so its age is
 (snapshot time - max(edge.firstSeen)). The clock is the snapshot's takenAt, not the wall clock, so the
@@ -10,12 +10,11 @@ if nothing is fixed".
 from __future__ import annotations
 
 from datetime import timedelta
-from pathlib import Path as FsPath
 
 import networkx as nx
 
 from trustflow.exposure.domain.analysis import Analysis, analyze
-from trustflow.exposure.domain.model import Assumptions, load_snapshot
+from trustflow.exposure.domain.model import Assumptions
 from trustflow.exposure.domain.rules import Tier, tier_rank
 from trustflow.contracts.graph import GraphSnapshot
 
@@ -82,13 +81,11 @@ def flows(res: Analysis, g: nx.DiGraph) -> list[dict]:
     return list(merged.values())
 
 
-def history(snapshot_dir: FsPath | None, a: Assumptions) -> list[dict]:
-    if not snapshot_dir or not snapshot_dir.is_dir():
-        return []
+def history(snapshots: list[tuple[str, GraphSnapshot]], a: Assumptions) -> list[dict]:
+    """One row per earlier snapshot, given as (file name, snapshot) by a SnapshotRepository."""
     out = []
-    for f in sorted(snapshot_dir.glob("*.y*ml")):
-        s = load_snapshot(f)
+    for name, s in snapshots:
         r = analyze(s, a)
-        out.append({"file": f.name, "takenAt": s.taken_at, "exposure": round(r.exposure, 4), "paths": len(r.paths),
+        out.append({"file": name, "takenAt": s.taken_at, "exposure": round(r.exposure, 4), "paths": len(r.paths),
                     **{t: sum(1 for p in r.paths if p.tier == t) for t in (x.value for x in Tier.most_urgent_first())}})
     return sorted(out, key=lambda h: h["takenAt"])

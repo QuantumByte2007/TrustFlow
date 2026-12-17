@@ -19,7 +19,7 @@ class TargetType(str, Enum):
     github_repo = "github_repo"
 
 
-class Mode(str, Enum):
+class ConnectionMode(str, Enum):
     read_only = "read_only"
     validation = "validation"
 
@@ -77,7 +77,7 @@ class Connection(_Model):
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{1,62}$")
     name: str
     type: TargetType
-    mode: Mode = Mode.read_only
+    mode: ConnectionMode = ConnectionMode.read_only
     sandbox: bool = Field(default=False, description="Declared sandbox; validation connections must be sandboxes")
     auth: Auth
     scope: Scope
@@ -95,11 +95,11 @@ class Connection(_Model):
         }[self.type]
         if self.auth.method not in auth_ok:
             raise ValueError(f"connection {self.id}: {self.auth.method} cannot authenticate a {self.type}")
-        if self.mode == Mode.validation.value:
+        if self.mode == ConnectionMode.validation.value:
             if not self.sandbox:
                 raise ValueError(f"connection {self.id}: validation connections must target a sandbox")
             if not (self.approved_by and self.expires_at):
                 raise ValueError(f"connection {self.id}: validation connections need approvedBy and expiresAt")
-        if getattr(self.auth, "impersonate", None) and self.mode != Mode.validation.value:
+        if getattr(self.auth, "impersonate", None) and self.mode != ConnectionMode.validation.value:
             raise ValueError(f"connection {self.id}: impersonation is only allowed on validation connections")
         return self

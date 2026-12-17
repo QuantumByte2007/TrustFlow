@@ -2,10 +2,11 @@
 
 Contract-driven Zero Trust GitOps and continuous threat exposure management (CTEM) for Kubernetes and cloud.
 TrustFlow answers one question for a running system: **what can an attacker actually reach, what is it worth,
-and what is the cheapest change that stops it?** Design: see the team's *TrustFlow design document*.
+and what is the cheapest change that stops it?** Design: [docs/design/](docs/design/README.md).
 
-> Status: `0.1.0.dev0`, week 1. The exposure graph core, the schemas and the Connections scope policy run.
-> Collectors, the policy compiler and validation are not started yet (see "What is not here yet").
+> Status: `0.1.0.dev0`. The exposure graph core, the schemas, the scope policy, the Kubescape collector (tested on a
+> real lab scan) and validation with the PoC kit run, in the modular layout of ADR 0005. The sandbox, web terminal,
+> MCP tool server and red-team agents of ADR 0006 are next (see "What is not here yet").
 
 ![Overview](docs/screenshots/01-overview.png)
 
@@ -13,7 +14,8 @@ and what is the cheapest change that stops it?** Design: see the team's *TrustFl
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                                              # 50 tests
+pytest -q                                              # ~95 tests
+lint-imports                                           # module coupling rules (ADR 0005)
 trustflow analyze fixtures/safeops/graph.yaml          # paths, exposure, choke points, cheapest cut
 trustflow serve --graph fixtures/safeops/graph.yaml --connections fixtures/safeops/connections.yaml
 # open http://127.0.0.1:8080
@@ -39,18 +41,22 @@ trustflow check-scope fixtures/safeops/connections.yaml --connection sandbox-eks
 
 ## What is here
 
-| Part | Where | Notes |
+The code follows the modular layout of ADR 0005 (`docs/design/`): each module exposes `api.py`, keeps its rules in
+`domain/` (no I/O) and its I/O in `adapters/`. `bootstrap.py` wires adapters to modules. `lint-imports` enforces this.
+
+| Module | Where | What it does |
 | --- | --- | --- |
-| Schemas: `GraphSnapshot` (`Node`, `Edge`), `Evidence`, `Connection`, contract `exposure` block | `src/trustflow/schemas/`, `schemas/*.json` | The only coupling between components (ADR 0001) |
-| Connections and scope policy | `src/trustflow/connections/` | Federated auth only, deny by default, sandbox + approval for validation (ADR 0003) |
-| Graph engine | `src/trustflow/graph/` | Paths, exposure score, SLA tiers, choke points, weighted minimum cut, fix ranking per person-day, sensitivity view |
-| OpenGraph export | `src/trustflow/export/opengraph.py` | Explore the graph in BloodHound CE (not yet tested against a live instance) |
-| API and UI | `src/trustflow/api/` | Overview, Attack Paths, Remediation, Connections |
-| Ground truth | `fixtures/safeops/` | SafeOps review of 2026-12-14: 25 nodes, 26 edges, 9 paths, every edge with file:line evidence |
-| Kubescape adapter | `src/trustflow/adapters/kubescape.py` | 11 controls mapped to edges (privileged, hostPath, host PID/IPC, capabilities, hostNetwork, SA token automount, credentials in config, list secrets, external facing, no NetworkPolicy). Tested on a **synthetic** report written to the opa-utils v2 schema; a real scan from the test bench is still needed. |
-| Snapshot merge | `src/trustflow/graph/merge.py` | Same node id = one node; same (from, to, kind) = one edge; strongest status wins, refuted stays refuted. |
-| Graph diff and CI gate | `src/trustflow/graph/diff.py`, `docs/examples/graph-gate.yml` | Exit 1 when the head graph has a new path at or above the chosen tier. |
-| Dashboard | `src/trustflow/api/dashboard.py`, `static/app.js` | Modelled on the RBVM dashboard: same Chart.js 4.4.4, chartjs-chart-sankey 0.12.0, Sortable 1.15.2, Inter and JetBrains Mono, all vendored (no CDN). SLA clock = snapshot time minus the newest edge's firstSeen; `+7/+30/+90 d` projects lateness if nothing is fixed. |
+| contracts | `src/trustflow/contracts/`, `schemas/*.json` | `GraphSnapshot` (`Node`, `Edge`), `Evidence`, `Connection`, team, playbook, run record, contract `exposure` block. The only coupling between components (ADR 0001) |
+| exposure | `src/trustflow/exposure/` | Paths, exposure score, SLA tiers, choke points, weighted minimum cut, fix ranking, sensitivity, diff (CI gate), merge, the edge-status rule (`domain/rules.py`), dashboard views, OpenGraph export for BloodHound |
+| discovery | `src/trustflow/discovery/` | Collector adapters. Kubescape: 11 controls mapped to edges, tested on a synthetic report and on a **real scan of the Kubernetes Goat lab** (`lab/`) |
+| governance | `src/trustflow/governance/` | Connections and scope policy (federated auth only, deny by default, ADR 0003), four-eyes rule for live runs |
+| validation | `src/trustflow/validation/` | Plan which checks prove a path, check scope and roles, run them through a `CheckRunner` (PoC kit or demo), evidence |
+| findings | `src/trustflow/findings/` | Findings per proven path, Markdown report, owner notifications, run files |
+| web | `src/trustflow/web/` | API and UI: Overview, Attack Paths, Remediation, Connections, Validation. Chart.js, sankey, Sortable, Inter and JetBrains Mono vendored (no CDN) |
+| lab | `lab/` | kind cluster + Kubernetes Goat, the test bench for real scans |
+
+Merge rule: same node id = one node; same (from, to, kind) = one edge. Edge status everywhere follows one rule:
+the most recent exercised validation result wins (`exposure/domain/rules.py`).
 
 ## The measure
 
@@ -60,7 +66,7 @@ p(path)   = product of its edges
 Exposure  = sum over (entry, jewel) of value(jewel) x weight(entry) x max p(path)
 ```
 
-All constants live in `trustflow.graph.model.Assumptions`. They are proposals for the team to calibrate on the
+All constants live in `trustflow.exposure.domain.model.Assumptions`. They are proposals for the team to calibrate on the
 test bench. Every report includes a sensitivity view: on the SafeOps fixture the top-5 fix order **changes**
 when likelihoods shift by +/-0.2, and the UI says so.
 
@@ -73,9 +79,11 @@ when likelihoods shift by +/-0.2, and the UI says so.
 
 ## What is not here yet
 
-- Collector adapters (KubeHound, Kubescape, Trivy, cloud IAM, GitOps, Hubble). Weeks 1 to 4.
-- The intended graph from contracts and the drift view. Weeks 3 and 4, with the compiler (axis 2).
-- Validation engine, Stratus Red Team / Kimera adapters, evidence ingestion. Weeks 5 and 6 (axis 4).
+- Collector adapters beyond Kubescape (KubeHound, Trivy, cloud IAM, GitOps, Hubble). KubeHound first: Kubescape
+  misses RBAC paths through wildcard Roles (see `lab/README.md`).
+- The intended graph from contracts and the drift view, with the compiler (axis 2).
+- Sandbox validation (ADR 0006): per-session container, MCP tool server (Stratus Red Team, Kubescape, KubeHound,
+  the kit), web terminal with agentic and manual modes, Ollama red-team agents, signed campaign approvals.
 - Snapshot history, SLA clocks over time, Postgres store (ADR 0002).
 - Known model limit: the graph is OR-only. An edge needing two things at once is a conditional edge with a
   precondition likelihood, not an AND node.

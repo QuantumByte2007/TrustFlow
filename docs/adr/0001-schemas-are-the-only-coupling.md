@@ -15,10 +15,10 @@ Components exchange only these versioned documents:
 
 | Schema | File | Producer | Consumer |
 | --- | --- | --- | --- |
-| `Node`, `Edge` (inside a `GraphSnapshot`) | `src/trustflow/schemas/graph.py` | collector adapters, compiler | graph engine, API, exporters |
-| `Evidence` | `src/trustflow/schemas/evidence.py` | validation engine, collectors | graph engine, audit log |
-| `Connection` | `src/trustflow/schemas/connection.py` | users (Git or UI) | collectors, validation engine, policy |
-| `SecurityContract.spec.exposure` | `src/trustflow/schemas/contract.py` | service teams | intended-graph builder |
+| `Node`, `Edge` (inside a `GraphSnapshot`) | `src/trustflow/contracts/graph.py` | collector adapters, compiler | graph engine, API, exporters |
+| `Evidence` | `src/trustflow/contracts/evidence.py` | validation engine, collectors | graph engine, audit log |
+| `Connection` | `src/trustflow/contracts/connection.py` | users (Git or UI) | collectors, validation engine, policy |
+| `SecurityContract.spec.exposure` | `src/trustflow/contracts/contract.py` | service teams | intended-graph builder |
 
 JSON Schema files are generated into `schemas/` by `trustflow schemas` and checked in CI, so
 non-Python components (Go adapters, the UI) can validate against them.

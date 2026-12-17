@@ -1,6 +1,6 @@
 # adapters
 
-Python adapters live in `src/trustflow/adapters/` (Kubescape today). This folder is for adapters written
+Python adapters live in `src/trustflow/discovery/adapters/` and register in `discovery/api.py` (Kubescape today). This folder is for adapters written
 in other languages (for example a Go KubeHound exporter). Every adapter writes a `GraphSnapshot`
 (`schemas/graph-snapshot.schema.json`); nothing else is shared with the core.
 

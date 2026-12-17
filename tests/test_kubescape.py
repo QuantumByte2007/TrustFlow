@@ -2,8 +2,8 @@ import pytest
 from pathlib import Path
 
 from trustflow.discovery.adapters import kubescape
-from trustflow.exposure.domain import analyze, load_snapshot
-from trustflow.exposure.domain.merge import merge
+from trustflow.bootstrap import load_snapshot
+from trustflow.exposure.api import analyze, merge
 
 FIX = Path(__file__).parent.parent / "fixtures" / "kubescape"
 

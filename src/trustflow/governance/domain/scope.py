@@ -12,7 +12,7 @@ from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from trustflow.contracts.connection import Connection, Mode
+from trustflow.contracts.connection import Connection, ConnectionMode
 
 
 class Operation(str, Enum):
@@ -56,7 +56,7 @@ def check(action: Action, connections: dict[str, Connection], now: datetime | No
         deny.append(f"connection {conn.id} expired at {conn.expires_at.isoformat()}")
 
     if action.operation == Operation.validate.value:
-        if conn.mode != Mode.validation.value:
+        if conn.mode != ConnectionMode.validation.value:
             deny.append(f"connection {conn.id} is {conn.mode}: validation is not allowed")
         if not conn.sandbox:
             deny.append(f"connection {conn.id} is not a sandbox")

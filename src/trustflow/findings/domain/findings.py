@@ -1,68 +1,15 @@
-"""Turn a run into evidence, an updated graph snapshot, and findings for the team.
-
-- Evidence: one Evidence record per step that produced a verdict.
-- Graph update: an exercised check that holds sets its edges to `validated` and `detected`; one that is blocked sets
-  them to `refuted`. A supporting check only adds evidence ids. Status is never downgraded by a supporting check.
-- Findings: one per validated path to a crown jewel, with the owner, the SLA tier, the hops, and the run that proved it.
+"""Findings: one per validated path to a crown jewel, with the owner, the SLA tier, the hops, and the run that
+proved it. Evidence records come from validation (validation/domain/evidence.py); the edge-status update from
+exposure (exposure/domain/evidence.py).
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 
-from trustflow.exposure.domain.analysis import Analysis, analyze
-from trustflow.exposure.domain.model import Assumptions
-from trustflow.exposure.domain.rules import run_outcome, tier_rank
-from trustflow.contracts.evidence import Evidence
 from trustflow.contracts.graph import GraphSnapshot
 from trustflow.contracts.validation import RunRecord
+from trustflow.exposure.api import Analysis, Assumptions, analyze, tier_rank
 
-
-
-def evidence_of(rec: RunRecord, connection_id: str) -> list[Evidence]:
-    out: list[Evidence] = []
-    for i, s in enumerate(rec.steps, 1):
-        if s.verdict is None:
-            continue
-        for edge in s.edges:
-            out.append(Evidence(
-                id=f"{rec.id}-{s.check_id}-{edge}-{i}",
-                edgeId=edge, connectionId=connection_id,
-                action=f"{s.check_id}:{s.label}", target=rec.graph, dryRun=not rec.live,
-                passCondition=s.detail or s.label, verdict=s.verdict,
-                outputExcerpt=s.detail[:4000], approvedBy=rec.approved_by, at=rec.finished_at or datetime.now(timezone.utc),
-            ))
-    return out
-
-
-def apply_to_graph(graph: GraphSnapshot, rec: RunRecord) -> tuple[GraphSnapshot, list[str]]:
-    """Return a new snapshot with statuses updated from the run, and the list of changes made."""
-    g = graph.model_copy(deep=True)
-    by_id = {e.id: e for e in g.edges}
-    changes: list[str] = []
-    now = rec.finished_at or datetime.now(timezone.utc)
-    # one outcome per edge for this run (graph/rules.py); it replaces whatever an earlier run concluded
-    steps_by_edge: dict[str, list] = {}
-    for s in rec.steps:
-        for eid in s.edges:
-            steps_by_edge.setdefault(eid, []).append(s)
-    for eid, steps in steps_by_edge.items():
-        e = by_id.get(eid)
-        outcome = run_outcome([(s.verdict, s.strength) for s in steps])
-        if e is None or outcome is None:
-            continue
-        deciding = [s.check_id for s in steps if s.strength == "exercised"
-                    and s.verdict == ("holds" if outcome == "validated" else "blocked")]
-        e.status = outcome
-        if outcome == "validated":
-            # the check ran; whether a detection fired is not known from the kit result alone
-            e.detected = "untested"
-            e.evidence = list(dict.fromkeys([*e.evidence, *(f"run:{rec.id}:{c}" for c in deciding)]))
-        else:
-            e.evidence = list(dict.fromkeys([*e.evidence, *(f"run:{rec.id}:{c} refuted" for c in deciding)]))
-        changes.append(f"{eid} -> {outcome} ({', '.join(deciding)})")
-    g.taken_at = now
-    return g, changes
 
 
 @dataclass

@@ -55,6 +55,14 @@
       "title": "AwsWebIdentity",
       "type": "object"
     },
+    "ConnectionMode": {
+      "enum": [
+        "read_only",
+        "validation"
+      ],
+      "title": "ConnectionMode",
+      "type": "string"
+    },
     "GithubApp": {
       "additionalProperties": false,
       "properties": {
@@ -170,14 +178,6 @@
       "title": "KubeOidc",
       "type": "object"
     },
-    "Mode": {
-      "enum": [
-        "read_only",
-        "validation"
-      ],
-      "title": "Mode",
-      "type": "string"
-    },
     "Scope": {
       "additionalProperties": false,
       "properties": {
@@ -270,7 +270,7 @@
       "$ref": "#/$defs/TargetType"
     },
     "mode": {
-      "$ref": "#/$defs/Mode",
+      "$ref": "#/$defs/ConnectionMode",
       "default": "read_only"
     },
     "sandbox": {

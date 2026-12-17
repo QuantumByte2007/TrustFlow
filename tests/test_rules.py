@@ -3,11 +3,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from trustflow.exposure.domain.merge import merge
-from trustflow.exposure.domain.rules import Tier, merge_takes_other, run_outcome, tier_rank
+from trustflow.exposure.api import Tier, apply_evidence as apply_to_graph, merge, merge_takes_other, run_outcome, tier_rank
 from trustflow.contracts import GraphSnapshot
 from trustflow.contracts.validation import RunRecord, StepResult
-from trustflow.findings.domain.findings import apply_to_graph
 
 T0 = datetime(2026, 12, 1, tzinfo=timezone.utc)
 T1 = T0 + timedelta(days=1)

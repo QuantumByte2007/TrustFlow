@@ -65,7 +65,7 @@
       "steps": [
         {
           "checkId": "G",
-          "detail": "demo run (no cluster): would check \u00e2\u20ac\u201d HTTP 200 from loki:3100 in a new namespace",
+          "detail": "demo run (no cluster): would check \u2014 HTTP 200 from loki:3100 in a new namespace",
           "edges": [
             "e27"
           ],
@@ -77,7 +77,7 @@
         },
         {
           "checkId": "G",
-          "detail": "demo run (no cluster): would check \u00e2\u20ac\u201d LogQL returns at least one public ticket id or booking token (count only)",
+          "detail": "demo run (no cluster): would check \u2014 LogQL returns at least one public ticket id or booking token (count only)",
           "edges": [
             "e28"
           ],
@@ -89,7 +89,7 @@
         },
         {
           "checkId": "G",
-          "detail": "demo run (no cluster): would check \u00e2\u20ac\u201d unauthenticated GET for a random ticket id returns 404, not 401/403",
+          "detail": "demo run (no cluster): would check \u2014 unauthenticated GET for a random ticket id returns 404, not 401/403",
           "edges": [
             "e29"
           ],

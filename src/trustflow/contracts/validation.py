@@ -47,7 +47,7 @@ class Team(_M):
 
 
 # ---------- playbook ----------
-class Mode(str, Enum):
+class CheckMode(str, Enum):
     read = "read"    # reads only; runs without any kit gate
     live = "live"    # changes the sandbox for minutes (pods, canary users); needs an approved run
 
@@ -68,7 +68,7 @@ class Check(_M):
     id: str
     script: str
     title: str
-    mode: Mode
+    mode: CheckMode
     technique: str
     namespaces: list[str] = Field(default_factory=list, description="namespaces the check touches, checked against scope")
     gates: dict[str, str] = Field(default_factory=dict, description="kit gates turned on for an approved live run")

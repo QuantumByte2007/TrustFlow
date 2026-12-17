@@ -11,7 +11,7 @@ cuts) runs in NetworkX in memory. Persistence is only needed for snapshots and h
 ## Decision (proposed)
 
 - Snapshots are JSON files (`GraphSnapshot`), one per collection run, behind a `SnapshotStore`
-  interface (`src/trustflow/graph/store.py`).
+  interface (`SnapshotRepository` in `src/trustflow/exposure/ports.py`, today implemented by `exposure/adapters/yaml_snapshots.py`).
 - Analysis loads a snapshot into NetworkX.
 - Postgres replaces the file store when history queries (SLA clocks over months) are needed.
   The interface does not change.
