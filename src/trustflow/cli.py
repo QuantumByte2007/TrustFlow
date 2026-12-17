@@ -125,7 +125,34 @@ def cmd_serve(args) -> int:
 
     from trustflow.web.app import create_app
 
-    uvicorn.run(create_app(args.graph, args.connections, args.snapshots), host=args.host, port=args.port)
+    services = None
+    session_opts = (args.team, args.users, args.state, args.key, args.sandbox)
+    if any(session_opts):
+        if not all(session_opts):
+            print("validation sessions need all of --team, --users, --state, --key and --sandbox", file=sys.stderr)
+            return 1
+        services = bootstrap.validation_services(connections_path=args.connections, team_path=args.team,
+                                                 users_path=args.users, state_dir=args.state, key_path=args.key,
+                                                 sandbox_path=args.sandbox)
+    uvicorn.run(create_app(args.graph, args.connections, args.snapshots, validation_services=services),
+                host=args.host, port=args.port)
+    return 0
+
+
+def cmd_user_set(args) -> int:
+    """Set a member's password for the web login. Read from stdin, never from the command line (shell history)."""
+    import getpass
+
+    if bootstrap.load_team(args.team).get(args.member) is None:
+        print(f"{args.member} is not in {args.team}", file=sys.stderr)
+        return 1
+    password = getpass.getpass("password: ") if sys.stdin.isatty() else sys.stdin.readline().rstrip("\r\n")
+    try:
+        bootstrap.set_password(args.users, args.member, password)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    print(f"password set for {args.member} in {args.users}")
     return 0
 
 
@@ -274,6 +301,13 @@ def main(argv: list[str] | None = None) -> int:
     v = sub.add_parser("serve"); v.add_argument("--graph", required=True); v.add_argument("--connections", required=True)
     v.add_argument("--snapshots", help="folder of earlier snapshots for the history chart (default: <graph dir>/snapshots)")
     v.add_argument("--host", default="127.0.0.1"); v.add_argument("--port", type=int, default=8080); v.set_defaults(f=cmd_serve)
+    g = v.add_argument_group("validation sessions (login, campaigns, sandboxes; all five or none)")
+    g.add_argument("--team", help="team.yaml: who may log in, request, approve"); g.add_argument("--users", help="password hashes (trustflow user-set)")
+    g.add_argument("--state", help="folder for campaigns, sessions and the cookie key")
+    g.add_argument("--key", help="core's Ed25519 private key (trustflow keygen)"); g.add_argument("--sandbox", help="sandbox.yaml")
+    us = sub.add_parser("user-set", help="set a team member's web password (read from stdin)")
+    us.add_argument("member"); us.add_argument("--team", required=True); us.add_argument("--users", required=True)
+    us.set_defaults(f=cmd_user_set)
 
     # validation: plan -> run -> findings. A project dir holds graph.yaml, playbook.yaml, connections.yaml, team.yaml.
     val = sub.add_parser("validate", help="plan and run attack-path validation")

@@ -1,9 +1,10 @@
-"""Ed25519 keys and signatures for session policies. Core holds the private key; sandboxes get the public one."""
+"""Ed25519 keys and signatures held by core: session policies and campaign approvals. Sandboxes get the public key."""
 from __future__ import annotations
 
 import base64
 from pathlib import Path
 
+from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -23,10 +24,29 @@ def generate_keypair(private_path: str | Path, public_path: str | Path) -> str:
     return key_id(pub)
 
 
+class Ed25519FileSigner:
+    """The Signer port over a PEM private key file."""
+
+    def __init__(self, private_path: str | Path):
+        key = serialization.load_pem_private_key(Path(private_path).read_bytes(), password=None)
+        if not isinstance(key, Ed25519PrivateKey):
+            raise ValueError(f"{private_path} is not an Ed25519 private key")
+        self._key = key
+        self.public_pem = key.public_key().public_bytes(serialization.Encoding.PEM,
+                                                        serialization.PublicFormat.SubjectPublicKeyInfo)
+        self.key_id = key_id(self.public_pem)
+
+    def sign(self, data: bytes) -> str:
+        return base64.b64encode(self._key.sign(data)).decode("ascii")
+
+    def verify(self, data: bytes, signature: str) -> bool:
+        try:
+            self._key.public_key().verify(base64.b64decode(signature), data)
+            return True
+        except (InvalidSignature, ValueError):
+            return False
+
+
 def sign_policy(policy: SessionPolicy, private_path: str | Path) -> SignedPolicy:
-    key = serialization.load_pem_private_key(Path(private_path).read_bytes(), password=None)
-    if not isinstance(key, Ed25519PrivateKey):
-        raise ValueError(f"{private_path} is not an Ed25519 private key")
-    pub = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
-    return SignedPolicy(policy=policy, key_id=key_id(pub),
-                        signature=base64.b64encode(key.sign(canonical_bytes(policy))).decode("ascii"))
+    signer = Ed25519FileSigner(private_path)
+    return SignedPolicy(policy=policy, key_id=signer.key_id, signature=signer.sign(canonical_bytes(policy)))

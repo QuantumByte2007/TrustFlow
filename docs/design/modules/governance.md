@@ -87,7 +87,8 @@ classDiagram
 | `ConnectionRepository` | `connections.yaml` | Postgres, edited in the UI |
 | `TeamRepository` | `team.yaml` | Identity provider groups (OIDC) |
 | `CampaignRepository` | JSON files | Postgres |
-| `PolicySigner` | Ed25519 key held by core | Key in a KMS |
+| `Signer` | `Ed25519FileSigner` (key held by core) | Key in a KMS |
+| `AccountStore` | `LocalAccounts` (`users.yaml`, scrypt) | OIDC |
 
 ## From today's code
 

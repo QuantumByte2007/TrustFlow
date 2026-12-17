@@ -444,7 +444,7 @@ async function findings(main) {
       </tbody></table></div>`).join("")}`;
 }
 
-const pages = { overview, paths, remediation, connections, validation, findings };
+const pages = { overview, paths, remediation, connections, validation, findings, sessions: (m) => sessionsPage(m) };
 async function route() {
   const page = (location.hash || "#overview").slice(1);
   document.querySelectorAll(".side a").forEach((a) => a.classList.toggle("active", a.dataset.page === page));

@@ -1,10 +1,15 @@
-"""What the validation module needs from outside: something that runs checks."""
+"""What the validation module needs from outside (ADR 0005). Adapters in adapters/, wired in bootstrap.py."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
+
+from trustflow.contracts.campaign import Campaign
+from trustflow.contracts.session import SignedPolicy
 
 if TYPE_CHECKING:
     from trustflow.validation.domain.engine import Plan, Project
+    from trustflow.validation.domain.sessions import Session
 
 
 class CheckRunner(Protocol):
@@ -12,3 +17,72 @@ class CheckRunner(Protocol):
 
     def __call__(self, project: "Project", p: "Plan", kit_dir, run_id: str, approved_by: str | None,
                  extra_env: dict) -> dict[str, tuple]: ...
+
+
+# ---- sessions (ADR 0006) -----------------------------------------------------------------------------------------
+
+class PolicySource(Protocol):
+    """Governance, as validation sees it: the campaign, and the signed policy for one of its sessions."""
+
+    def campaign(self, campaign_id: str) -> Campaign: ...
+
+    def session_policy(self, campaign_id: str, *, session_id: str, operator: str) -> SignedPolicy: ...
+
+
+class CredentialIssuer(Protocol):
+    """A short-lived kubeconfig for the campaign's connection, as the sandbox will reach the cluster."""
+
+    def kubeconfig(self, connection_id: str, ttl_seconds: int) -> str: ...
+
+
+@dataclass(frozen=True)
+class Sandbox:
+    container: str
+    mcp_url: str | None = None      # agentic mode: where the agent reaches the MCP server (host side)
+
+
+@dataclass(frozen=True)
+class CleanupReport:
+    ok: bool
+    cleaned: list[str]
+    failed: list[str]
+    detail: str = ""
+
+
+class Stream(Protocol):
+    """A stream to a process in the sandbox (the console, or the event log being followed). Blocking."""
+
+    def read(self) -> str: ...                      # the next chunk of output; "" at end of stream
+
+    def write(self, line: str) -> None: ...
+
+    def close(self) -> None: ...
+
+
+class SandboxProvisioner(Protocol):
+    def create(self, session_id: str, policy: SignedPolicy, kubeconfig: str, *, agentic: bool,
+               mcp_token: str | None) -> Sandbox: ...
+
+    def stop(self, container: str) -> None: ...                     # from now on only cleanup and status run
+
+    def cleanup(self, container: str) -> CleanupReport: ...
+
+    def collect_events(self, container: str) -> str: ...           # the session's events.jsonl
+
+    def remove(self, container: str) -> None: ...
+
+    def open_console(self, container: str) -> Stream: ...
+
+    def follow_events(self, container: str) -> Stream: ...
+
+
+class SessionRepository(Protocol):
+    def get(self, session_id: str) -> "Session | None": ...
+
+    def list(self) -> list["Session"]: ...
+
+    def save(self, session: "Session") -> None: ...
+
+    def save_events(self, session_id: str, jsonl: str) -> None: ...
+
+    def save_secret(self, session_id: str, name: str, value: str) -> None: ...

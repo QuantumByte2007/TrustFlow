@@ -12,7 +12,8 @@
   auth:
     method: kube_exec
     clusterEndpoint: https://127.0.0.1
-    execCommand: [kubectl, --context, kind-trustflow-lab, -n, trustflow, create, token, trustflow-validator, --duration, 15m]
+    # {ttl} = the session's length: one token per session, valid as long as the session (sandbox provisioner)
+    execCommand: [kubectl, --context, kind-trustflow-lab, -n, trustflow, create, token, trustflow-validator, --duration, "{ttl}"]
   scope:
     clusters: [kind-trustflow-lab]
     namespaces: ["*"]

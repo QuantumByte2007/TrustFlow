@@ -44,3 +44,28 @@ Connect an MCP client to `http://127.0.0.1:8811/mcp` with `Authorization: Bearer
 `session_status` run. Every call, output line and refusal is in `/work/events.jsonl` inside the container.
 
 Check that nothing is left: `kubectl --context kind-trustflow-lab get ns | grep stratus` prints nothing.
+
+## From the web UI
+
+The same sessions, started and watched from the dashboard. Set a password for each person who logs in (read from
+the prompt, at least 12 characters; hashes go to `out/lab-web/users.yaml`, which git ignores):
+
+```bash
+trustflow keygen -o out/keys                             # once, if not done already
+trustflow user-set technician --team lab/goat/team.yaml --users out/lab-web/users.yaml
+trustflow user-set lab-owner  --team lab/goat/team.yaml --users out/lab-web/users.yaml
+trustflow serve --graph out/lab/goat.yaml --connections lab/goat/connections.yaml --port 5000 \
+  --team lab/goat/team.yaml --users out/lab-web/users.yaml --state out/lab-web/state \
+  --key out/keys/policy-signing.key --sandbox lab/goat/sandbox.yaml
+```
+
+Then on http://127.0.0.1:5000/#sessions:
+
+1. `technician` requests a campaign (manual or agentic, live or not, the techniques).
+2. `lab-owner` logs in and approves it. You cannot approve your own campaign.
+3. `technician` starts the session. Manual: the terminal opens, type `help`, `launch T1611 --live`. Agentic: the
+   terminal shows the agent's tool calls as they happen; the MCP address is in the session row, and the agent's
+   token is in `out/lab-web/state/sessions/<id>/mcp-token` while the session lives.
+4. Stop ends it: cleanup runs and the container is removed. `exit` in the console does the same.
+
+`lab/goat/sandbox.yaml` says which image to run and how the container reaches the lab's API server.

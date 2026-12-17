@@ -274,8 +274,8 @@ calls and the container is killed.
 
 ## 8. Approval of a campaign
 
-Today a live run is approved by typing `--approved-by <name>`, which anyone can do. In the new design the approver
-logs into the web UI and approves the campaign there. Governance stores a **campaign approval**: who approved, when,
+Before, a live run was approved by typing `--approved-by <name>`, which anyone could do. Now the approver logs
+into the web UI and approves the campaign there (built in step 6, see section 9). Governance stores a **campaign approval**: who approved, when,
 which paths, techniques, namespaces, live or not, and an expiry. At session start, core turns it into a **session
 policy**, signs it, and mounts it read-only into the container. The MCP server checks the signature and enforces
 the policy. An agent never holds the approver role (already enforced in `team.yaml`).
@@ -290,7 +290,23 @@ the policy. An agent never holds the approver role (already enforced in `team.ya
 | Console | `help`, `techniques`, `show`, `launch <id> [--live]`, `cleanup`, `scan kubescape`, `get`, `status`, `exit`. No shell |
 | Image | `sandbox/Dockerfile`: pinned Stratus, Kubescape, kubectl, Terraform; checksums verified; Terraform provider and Kubescape frameworks baked in (no internet needed); non-root, read-only root |
 | Lab | `lab/sandbox/`: scoped ServiceAccount, 30-minute tokens, `session.sh` for manual and agentic mode. Tested: `T1611` holds, `T1098.006` blocked by RBAC, Stop, cleanup |
-| Not yet | `kubehound_*` (needs its graph database), `kit_run_check` (needs the PoC kit in the image), redis events and the web terminal (step 7), image scanning in CI |
+| Not yet | `kubehound_*` (needs its graph database), `kit_run_check` (needs the PoC kit in the image), image scanning in CI, the agent runtime (step 8) |
+
+### Steps 6 and 7: campaigns, sessions and the web terminal
+
+| Piece | State |
+| --- | --- |
+| Login | `POST /api/login`: local accounts (`users.yaml`, scrypt), humans only; HMAC-signed `HttpOnly`, `SameSite=Strict` cookie; non-GET calls need the `X-TrustFlow: 1` header; the WebSocket checks the cookie and the `Origin` |
+| Campaign | `contracts/campaign.py`. A validator requests (connection, mode, live, techniques, paths, expiry ≤ 7 days); scope is checked at request time |
+| Approval | A human with the approver role who is not the requester approves; core signs the campaign digest (Ed25519). Any change to the campaign after approval voids it |
+| Session | `validation/domain/sessions.py`: `provisioning → ready → stopping → cleaning_up → closed`, or `needs_attention` if cleanup leaves something, or `failed`. One active session per campaign. A session policy is signed from the approved campaign at start (ttl = min(campaign expiry, 8 h)) |
+| Provisioner | `DockerProvisioner`: one hardened container per session (non-root, read-only, no new privileges, caps dropped), kubeconfig minted per session (`{ttl}`), agentic mode publishes the MCP port on `127.0.0.1` with a per-session token kept out of the session record |
+| Terminal | `WS /ws/sessions/{id}/terminal`, xterm.js (vendored). Manual: the operator types, the browser does the line editing, the console runs through `docker exec -i`. Agentic: read-only, the session's events rendered as coloured lines. A late viewer gets the replay |
+| Stop | `POST /api/sessions/{id}/stop` from any validator or approver: stop flag, cleanup, events collected, container removed. Sessions past their expiry are stopped every 30 s |
+| Tested | Lab, from the browser: request, approve by a second person, start, `launch T1098.006 --live` → blocked by RBAC, Stop → closed. Over the API: `T1611` holds; agentic session with an MCP client, watched live, Stop → closed, nothing left in the cluster |
+
+Deviation: events are followed from the session's `events.jsonl` (`docker exec tail -F`), not redis. It sits behind
+the `Stream` port, so redis can replace it when sessions run on several hosts.
 
 MCP clients connect in the SDK's `legacy` mode (initialize handshake): with `mcp` 2.3.0 the default `auto` mode
 fails over HTTP even against the SDK's own demo server.

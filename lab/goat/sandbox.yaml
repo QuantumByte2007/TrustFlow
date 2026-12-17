@@ -1,0 +1,8 @@
+# Where validation sandboxes run for this project, and how each connection's cluster is reached from inside one.
+image: trustflow-sandbox:dev
+targets:
+  kind-lab:
+    network: kind                                     # the sandbox joins this docker network only
+    apiServer: https://trustflow-lab-control-plane:6443
+    caFromKind: trustflow-lab
+limits: {memory: 1g, cpus: "1", pids: 256}

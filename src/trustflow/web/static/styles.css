@@ -145,3 +145,28 @@ button { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--accent);
 .finding-head { font-size: 15px; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
 .finding-fix { margin: 8px 0; padding: 8px 12px; background: var(--track-soft); border-radius: 8px; color: var(--track); }
 .finding table { margin-top: 10px; }
+
+/* ---- Sessions page (sessions.js) ---- */
+.whoami { margin-top: 8px; color: var(--muted); font-size: 13px; }
+.btn-link { background: none; border: none; color: var(--accent); cursor: pointer; padding: 0 4px; font: inherit; }
+button { font: inherit; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.danger { color: var(--act); border-color: #f1c7c2; }
+button:disabled { opacity: .6; cursor: progress; }
+.actions { white-space: nowrap; }
+.login { display: flex; gap: 14px; align-items: end; max-width: 720px; flex-wrap: wrap; }
+.login label, .req-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.login input, .req-grid input, .req-grid select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; }
+.req-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: end; }
+.req-grid .wide { grid-column: 1 / -1; }
+.req-grid label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); }
+.req-grid fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.req-grid .tech { display: inline-flex; flex-direction: row; gap: 6px; margin: 4px 18px 4px 0; color: var(--ink); }
+code.small { font-size: 11px; background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+.bad { color: var(--act); font-size: 12px; margin-top: 4px; }
+.flash-ok { border-color: #bfe3cc; background: var(--track-soft); margin-bottom: 14px; }
+.flash-bad { border-color: #f1c7c2; background: var(--act-soft); margin-bottom: 14px; }
+#ses-term { margin: 8px 0 18px; background: #11151c; border-radius: var(--radius); padding: 10px 12px; }
+.term-head { display: flex; gap: 10px; align-items: center; color: #d8dee9; margin-bottom: 8px; }
+.term-head .muted { color: #8b95a7; }
+.term-head .spacer { flex: 1; }

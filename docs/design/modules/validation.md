@@ -82,9 +82,11 @@ to update the graph.
 
 | Port | Adapter today | Later |
 | --- | --- | --- |
-| `SandboxProvisioner` | `DockerProvisioner` (through a restricted socket proxy) | `KubernetesJobProvisioner` |
+| `SandboxProvisioner` | `DockerProvisioner` (Docker CLI) | Through a restricted socket proxy; `KubernetesJobProvisioner` |
 | `AgentRuntimeClient` | `HttpAgentRuntimeClient` | |
-| `EventStream` | `RedisEventStream` | |
+| `Stream` | `ProcessStream` (`docker exec tail -F` on the session's events, `docker exec -i` for the console) | Redis stream |
+| `PolicySource` | `governance.Governance.session_policy` (signed from the approved campaign) | |
+| `CredentialIssuer` | `KubeExecCredentials` (the connection's `execCommand`, one token per session) | |
 | `SessionRepository` | JSON files | Postgres |
 
 ## From today's code

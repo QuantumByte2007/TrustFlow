@@ -5,8 +5,9 @@ TrustFlow answers one question for a running system: **what can an attacker actu
 and what is the cheapest change that stops it?** Design: [docs/design/](docs/design/README.md).
 
 > Status: `0.1.0.dev0`. The exposure graph core, the schemas, the scope policy, the Kubescape collector (tested on a
-> real lab scan) and validation with the PoC kit run, in the modular layout of ADR 0005. The sandbox, web terminal,
-> MCP tool server and red-team agents of ADR 0006 are next (see "What is not here yet").
+> real lab scan) and validation with the PoC kit run, in the modular layout of ADR 0005. Sandbox validation
+> (ADR 0006) runs from the web: login, campaigns with a second person's signed approval, one sandbox per session,
+> a web terminal (manual mode) or a live view with Stop (agentic mode). The Ollama red-team agents are next.
 
 ![Overview](docs/screenshots/01-overview.png)
 
@@ -49,10 +50,10 @@ The code follows the modular layout of ADR 0005 (`docs/design/`): each module ex
 | contracts | `src/trustflow/contracts/`, `schemas/*.json` | `GraphSnapshot` (`Node`, `Edge`), `Evidence`, `Connection`, team, playbook, run record, contract `exposure` block. The only coupling between components (ADR 0001) |
 | exposure | `src/trustflow/exposure/` | Paths, exposure score, SLA tiers, choke points, weighted minimum cut, fix ranking, sensitivity, diff (CI gate), merge, the edge-status rule (`domain/rules.py`), dashboard views, OpenGraph export for BloodHound |
 | discovery | `src/trustflow/discovery/` | Collector adapters. Kubescape: 11 controls mapped to edges, tested on a synthetic report and on a **real scan of the Kubernetes Goat lab** (`lab/`) |
-| governance | `src/trustflow/governance/` | Connections and scope policy (federated auth only, deny by default, ADR 0003), four-eyes rule for live runs |
-| validation | `src/trustflow/validation/` | Plan which checks prove a path, check scope and roles, run them through a `CheckRunner` (PoC kit or demo), evidence |
+| governance | `src/trustflow/governance/` | Connections and scope policy (federated auth only, deny by default, ADR 0003), four-eyes rule for live runs, campaigns and signed approvals, local web accounts |
+| validation | `src/trustflow/validation/` | Plan which checks prove a path, check scope and roles, run them through a `CheckRunner` (PoC kit or demo), evidence. Sandbox sessions: start, Stop, expiry, cleanup (`domain/sessions.py`, Docker provisioner) |
 | findings | `src/trustflow/findings/` | Findings per proven path, Markdown report, owner notifications, run files |
-| web | `src/trustflow/web/` | API and UI: Overview, Attack Paths, Remediation, Connections, Validation. Chart.js, sankey, Sortable, Inter and JetBrains Mono vendored (no CDN) |
+| web | `src/trustflow/web/` | API and UI: Overview, Attack Paths, Remediation, Connections, Validation, Sessions (login, campaigns, web terminal). Chart.js, sankey, Sortable, xterm.js, Inter and JetBrains Mono vendored (no CDN) |
 | sandbox | `sandbox/` (package `trustflow_sandbox`, own image) | The validation sandbox of ADR 0006: MCP tool server (Stratus Red Team, Kubescape, kubectl) and the manual-mode console (`launch T1611 --live`), behind a policy signed by `governance`. Imports only `contracts` |
 | lab | `lab/` | kind cluster + Kubernetes Goat, the test bench for real scans; `lab/sandbox/` opens a sandbox session against it |
 
@@ -83,8 +84,8 @@ when likelihoods shift by +/-0.2, and the UI says so.
 - Collector adapters beyond Kubescape (KubeHound, Trivy, cloud IAM, GitOps, Hubble). KubeHound first: Kubescape
   misses RBAC paths through wildcard Roles (see `lab/README.md`).
 - The intended graph from contracts and the drift view, with the compiler (axis 2).
-- The rest of sandbox validation (ADR 0006): KubeHound and kit tools in the sandbox, sessions started from the web
-  with a web terminal (step 7), Ollama red-team agents (step 8), login and campaign approvals in the UI (step 6).
+- The rest of sandbox validation (ADR 0006): KubeHound and kit tools in the sandbox, Ollama red-team agents
+  (step 8), OIDC login (local accounts today).
 - Snapshot history, SLA clocks over time, Postgres store (ADR 0002).
 - Known model limit: the graph is OR-only. An edge needing two things at once is a conditional edge with a
   precondition likelihood, not an AND node.
