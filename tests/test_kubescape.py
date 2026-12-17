@@ -81,8 +81,8 @@ def test_merge_keeps_strongest_status_and_unites_evidence():
 def test_min_cut_without_known_fixes_flags_fixes_to_design():
     s, _ = snap()
     res = analyze(merge([s, load_snapshot(FIX / "declarations.yaml")], "demo"))
-    assert res.min_cut["nodes"] and res.min_cut["fixToDesign"] == res.min_cut["nodes"]
-    assert res.min_cut["uncuttable"] == []
+    assert res.min_cut.nodes and res.min_cut.fix_to_design == res.min_cut.nodes
+    assert res.min_cut.uncuttable == []
 
 
 # ---- real scan: Kubescape v3.0.46 on the Kubernetes Goat lab (lab/kind-cluster.yaml), 2026-12-17 ----

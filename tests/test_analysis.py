@@ -49,7 +49,7 @@ def test_free_org_admin_is_the_only_act_path(result):
 
 def test_argo_is_top_choke_point(result):
     top = result.choke_points[0]
-    assert (top["node"], top["pathsThrough"], top["pairsCut"]) == ("ARGO", 4, 3)
+    assert (top.node, top.paths_through, top.pairs_cut) == ("ARGO", 4, 3)
 
 
 def test_no_cut_of_five_twenty_six_of_six(snap):
@@ -65,11 +65,11 @@ def test_weighted_cut_disconnects_everything(snap):
     g = to_networkx(snap)
     cut = weighted_min_cut(g, Assumptions())
     h = g.copy()
-    h.remove_nodes_from(cut["nodes"])
+    h.remove_nodes_from(cut.nodes)
     entries = [n for n, d in g.nodes(data=True) if d["entry"]]
     jewels = [n for n, d in g.nodes(data=True) if d["jewel"]]
     assert all(not nx.has_path(h, s, t) for s in entries for t in jewels)
-    assert len(cut["nodes"]) == 6
+    assert len(cut.nodes) == 6
 
 
 def test_refuting_an_edge_lowers_exposure(snap):
@@ -97,8 +97,8 @@ def test_validating_path_d_promotes_it_to_act(snap):
 
 def test_sensitivity_reports_instability(result):
     s = result.sensitivity
-    assert set(s["rankings"]) == {"-0.2", "+0.0", "+0.2"}
-    assert s["stable"] is False  # true for this fixture: the report must say so, not hide it
+    assert set(s.rankings) == {"-0.2", "+0.0", "+0.2"}
+    assert s.stable is False  # true for this fixture: the report must say so, not hide it
 
 
 def test_raw_scan_without_crown_jewels_analyses_without_error():
@@ -116,7 +116,7 @@ def test_raw_scan_without_crown_jewels_analyses_without_error():
     })
     res = analyze(snap)
     assert res.paths == []
-    assert res.min_cut["nodes"] == [] and "nothing to cut" in res.min_cut["note"]
+    assert res.min_cut.nodes == [] and "nothing to cut" in res.min_cut.note
 
 
 def test_parallel_edges_keep_the_most_likely_and_count_all():

@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import itertools
 import math
-from dataclasses import dataclass, field
 
 import networkx as nx
 
 from trustflow.exposure.domain.model import Assumptions, entries, jewels, pivots, to_networkx
+from trustflow.exposure.domain.results import (Analysis, AttackPath, ChokePoint, CutFix, CutPlan, FixRank,
+                                               Sensitivity)
 from trustflow.exposure.domain.rules import Tier
 from trustflow.contracts.graph import GraphSnapshot
 
@@ -19,34 +20,14 @@ MAX_PATH_LEN = 12  # hops; attack paths longer than this are not enumerated
 UNKNOWN_FIX_COST = 100.0  # person-days placeholder for a pivot whose fix is not designed yet
 
 
-@dataclass
-class Path:
-    nodes: list[str]
-    likelihood: float
-    entry: str
-    jewel: str
-    tier: str
-    validated: bool
-    labels: list[str] = field(default_factory=list)  # named paths from the review (A, B, ...)
-
-
-@dataclass
-class Analysis:
-    exposure: float
-    paths: list[Path]
-    pairs: list[tuple[str, str]]
-    choke_points: list[dict]
-    min_cut: dict
-    fix_ranking: list[dict]
-    sensitivity: dict
-    edge_counts: dict
+Path = AttackPath  # earlier name, kept for callers
 
 
 def path_likelihood(g: nx.DiGraph, nodes: list[str]) -> float:
     return math.prod(g[u][v]["p"] for u, v in zip(nodes, nodes[1:]))
 
 
-def sla_tier(g: nx.DiGraph, p: Path) -> str:
+def sla_tier(g: nx.DiGraph, p: AttackPath) -> str:
     """Design document, SLA table. Thresholds are proposals for the team to validate."""
     value = g.nodes[p.jewel]["jewel"]["value"]
     profile = g.nodes[p.entry]["entry"]["profile"]
@@ -57,15 +38,15 @@ def sla_tier(g: nx.DiGraph, p: Path) -> str:
     return Tier.track.value
 
 
-def enumerate_paths(g: nx.DiGraph) -> list[Path]:
-    out: list[Path] = []
+def enumerate_paths(g: nx.DiGraph) -> list[AttackPath]:
+    out: list[AttackPath] = []
     for s in entries(g):
         for t in jewels(g):
             for nodes in nx.all_simple_paths(g, s, t, cutoff=MAX_PATH_LEN):
                 hops = list(zip(nodes, nodes[1:]))
                 validated = all(g[u][v]["status"] == "validated" for u, v in hops)
                 labels = sorted(set.intersection(*(set(g[u][v]["paths"]) for u, v in hops))) if hops else []
-                p = Path(nodes=nodes, likelihood=path_likelihood(g, nodes), entry=s, jewel=t, tier="",
+                p = AttackPath(nodes=nodes, likelihood=path_likelihood(g, nodes), entry=s, jewel=t, tier="",
                          validated=validated, labels=labels)
                 p.tier = sla_tier(g, p)
                 out.append(p)
@@ -99,7 +80,7 @@ def _connected_pairs(g: nx.DiGraph) -> list[tuple[str, str]]:
     return [(s, t) for s in entries(g) for t in jewels(g) if nx.has_path(g, s, t)]
 
 
-def choke_points(g: nx.DiGraph, paths: list[Path], pairs: list[tuple[str, str]]) -> list[dict]:
+def choke_points(g: nx.DiGraph, paths: list[AttackPath], pairs: list[tuple[str, str]]) -> list[ChokePoint]:
     rows = []
     for n in pivots(g):
         h = g.copy()
@@ -107,13 +88,13 @@ def choke_points(g: nx.DiGraph, paths: list[Path], pairs: list[tuple[str, str]])
         cut = sum(1 for s, t in pairs if not nx.has_path(h, s, t))
         through = sum(1 for p in paths if n in p.nodes[1:-1])
         if through:
-            rows.append({"node": n, "name": g.nodes[n]["name"], "pathsThrough": through, "pairsCut": cut,
-                         "fix": g.nodes[n]["fix"], "effort": g.nodes[n]["fix_effort"]})
-    rows.sort(key=lambda r: (-r["pairsCut"], -r["pathsThrough"], r["node"]))
+            rows.append(ChokePoint(node=n, name=g.nodes[n]["name"], paths_through=through, pairs_cut=cut,
+                                   fix=g.nodes[n]["fix"], effort=g.nodes[n]["fix_effort"]))
+    rows.sort(key=lambda r: (-r.pairs_cut, -r.paths_through, r.node))
     return rows
 
 
-def weighted_min_cut(g: nx.DiGraph, a: Assumptions, unit_cost: bool = False) -> dict:
+def weighted_min_cut(g: nx.DiGraph, a: Assumptions, unit_cost: bool = False) -> CutPlan:
     """Cheapest set of pivots whose removal disconnects every entry from every crown jewel.
 
     Node cut via node splitting: each pivot n becomes n_in -> n_out with capacity = its fix effort
@@ -122,8 +103,8 @@ def weighted_min_cut(g: nx.DiGraph, a: Assumptions, unit_cost: bool = False) -> 
     """
     INF = float("inf")
     if not entries(g) or not jewels(g):  # e.g. a raw scan before declarations are merged in
-        return {"cost": 0.0, "nodes": [], "fixes": [], "fixToDesign": [], "uncuttable": [],
-                "note": "no entry point or no crown jewel declared: nothing to cut"}
+        return CutPlan(cost=0.0, nodes=[], fixes=[], fix_to_design=[], uncuttable=[],
+                       note="no entry point or no crown jewel declared: nothing to cut")
     f = nx.DiGraph()
     piv = set(pivots(g))
     for n in g.nodes:
@@ -149,14 +130,14 @@ def weighted_min_cut(g: nx.DiGraph, a: Assumptions, unit_cost: bool = False) -> 
     try:
         cost, (reach, _) = nx.minimum_cut(f, "__source__", "__sink__")
     except nx.NetworkXUnbounded:
-        return {"cost": None, "nodes": [], "fixes": [], "uncuttable": direct,
-                "note": "some entry reaches a crown jewel without any pivot"}
+        return CutPlan(cost=None, nodes=[], fixes=[], fix_to_design=[], uncuttable=direct,
+                       note="some entry reaches a crown jewel without any pivot")
     cut = sorted(n for n in piv if (n, "in") in reach and (n, "out") not in reach)
-    return {"cost": cost, "nodes": cut,
-            "fixes": [{"node": n, "fix": g.nodes[n]["fix"] or "no fix designed yet",
-                       "effort": g.nodes[n]["fix_effort"] or "?"} for n in cut],
-            "fixToDesign": [n for n in cut if not g.nodes[n]["fix_effort"]],
-            "uncuttable": direct}
+    return CutPlan(cost=cost, nodes=cut,
+                   fixes=[CutFix(node=n, fix=g.nodes[n]["fix"] or "no fix designed yet",
+                                 effort=g.nodes[n]["fix_effort"] or "?") for n in cut],
+                   fix_to_design=[n for n in cut if not g.nodes[n]["fix_effort"]],
+                   uncuttable=direct)
 
 
 def exhaustive_min_cuts(g: nx.DiGraph, max_size: int = 6) -> tuple[int, list[tuple[str, ...]]]:
@@ -175,7 +156,7 @@ def exhaustive_min_cuts(g: nx.DiGraph, max_size: int = 6) -> tuple[int, list[tup
     return 0, []
 
 
-def fix_ranking(g: nx.DiGraph, a: Assumptions, base: float | None = None) -> list[dict]:
+def fix_ranking(g: nx.DiGraph, a: Assumptions, base: float | None = None) -> list[FixRank]:
     """Exposure removed per person-day, for each pivot that has a known fix."""
     base = exposure_score(g, a) if base is None else base
     rows = []
@@ -189,22 +170,21 @@ def fix_ranking(g: nx.DiGraph, a: Assumptions, base: float | None = None) -> lis
         if delta <= 0:
             continue
         days = a.effort_days[effort]
-        rows.append({"node": n, "name": g.nodes[n]["name"], "fix": g.nodes[n]["fix"], "effort": effort,
-                     "deltaExposure": round(delta, 4), "deltaPerDay": round(delta / days, 4),
-                     "share": round(delta / base, 4) if base else 0.0})
-    rows.sort(key=lambda r: (-r["deltaPerDay"], r["node"]))
+        rows.append(FixRank(node=n, name=g.nodes[n]["name"], fix=g.nodes[n]["fix"], effort=effort,
+                            delta_exposure=round(delta, 4), delta_per_day=round(delta / days, 4),
+                            share=round(delta / base, 4) if base else 0.0))
+    rows.sort(key=lambda r: (-r.delta_per_day, r.node))
     return rows
 
 
-def sensitivity(snap: GraphSnapshot, a: Assumptions, top: int = 5, delta: float = 0.2) -> dict:
+def sensitivity(snap: GraphSnapshot, a: Assumptions, top: int = 5, delta: float = 0.2) -> Sensitivity:
     """Recompute the top fixes with every edge likelihood shifted by +/- delta. Reports if the ranking moves."""
     ranks = {}
     for shift in (-delta, 0.0, delta):
         g = to_networkx(snap, a.shifted(shift))
-        ranks[shift] = [r["node"] for r in fix_ranking(g, a.shifted(shift))[:top]]
+        ranks[shift] = [r.node for r in fix_ranking(g, a.shifted(shift))[:top]]
     stable = ranks[-delta] == ranks[0.0] == ranks[delta]
-    return {"delta": delta, "top": top, "stable": stable,
-            "rankings": {f"{k:+.1f}": v for k, v in ranks.items()}}
+    return Sensitivity(delta=delta, top=top, stable=stable, rankings={f"{k:+.1f}": v for k, v in ranks.items()})
 
 
 def analyze(snap: GraphSnapshot, a: Assumptions | None = None) -> Analysis:

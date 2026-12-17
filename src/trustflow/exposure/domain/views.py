@@ -9,12 +9,14 @@ if nothing is fixed".
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import timedelta
 
 import networkx as nx
 
-from trustflow.exposure.domain.analysis import Analysis, analyze
-from trustflow.exposure.domain.model import Assumptions
+from trustflow.exposure.domain.analysis import Analysis, analyze, exposure_score
+from trustflow.exposure.domain.model import Assumptions, to_networkx
+from trustflow.exposure.domain.results import AttackPath, FixRank
 from trustflow.exposure.domain.rules import Tier, tier_rank
 from trustflow.contracts.graph import GraphSnapshot
 
@@ -63,7 +65,7 @@ def owners(res: Analysis, g: nx.DiGraph) -> dict:
 def flows(res: Analysis, g: nx.DiGraph) -> list[dict]:
     """Entry -> choke point -> crown jewel, one unit per path. The middle node is the path's busiest
     pivot (the one on most paths), which is where one fix closes the most."""
-    through = {c["node"]: c["pathsThrough"] for c in res.choke_points}
+    through = {c.node: c.paths_through for c in res.choke_points}
     links: dict[tuple, int] = {}
     for p in res.paths:
         pivots = p.nodes[1:-1]
@@ -89,3 +91,78 @@ def history(snapshots: list[tuple[str, GraphSnapshot]], a: Assumptions) -> list[
         out.append({"file": name, "takenAt": s.taken_at, "exposure": round(r.exposure, 4), "paths": len(r.paths),
                     **{t: sum(1 for p in r.paths if p.tier == t) for t in (x.value for x in Tier.most_urgent_first())}})
     return sorted(out, key=lambda h: h["takenAt"])
+
+
+# ---- what the Attack Paths, graph and overview screens need, so no caller reads the graph's internals ----------
+
+@dataclass(frozen=True)
+class Hop:
+    source: str
+    target: str
+    kind: str
+    status: str
+    p: float
+    attack: list[str]
+    evidence: list[str]
+    precondition: str | None
+
+
+@dataclass(frozen=True)
+class GraphNodeView:
+    id: str
+    label: str
+    kind: str
+    role: str        # entry | jewel | pivot
+    choke: bool      # cuts at least two entry-to-jewel pairs on its own
+    cut: bool        # in the cheapest cut
+
+
+@dataclass(frozen=True)
+class GraphEdgeView:
+    id: str
+    source: str
+    target: str
+    kind: str
+    status: str
+    paths: list[str]
+
+
+def node_names(g: nx.DiGraph) -> dict[str, str]:
+    return {n: d["name"] for n, d in g.nodes(data=True)}
+
+
+def path_hops(g: nx.DiGraph, p: AttackPath) -> list[Hop]:
+    return [Hop(source=u, target=v, kind=g[u][v]["kind"], status=g[u][v]["status"], p=g[u][v]["p"],
+                attack=g[u][v]["attack"], evidence=g[u][v]["evidence"], precondition=g[u][v]["precondition"])
+            for u, v in zip(p.nodes, p.nodes[1:])]
+
+
+def graph_view(g: nx.DiGraph, res: Analysis) -> tuple[list[GraphNodeView], list[GraphEdgeView]]:
+    chokes = {c.node for c in res.choke_points if c.pairs_cut >= 2}
+    nodes = [GraphNodeView(id=n, label=d["name"], kind=d["kind"],
+                           role="entry" if d["entry"] else "jewel" if d["jewel"] else "pivot",
+                           choke=n in chokes, cut=n in res.min_cut.nodes) for n, d in g.nodes(data=True)]
+    edges = [GraphEdgeView(id=d["id"], source=u, target=v, kind=d["kind"], status=d["status"], paths=d["paths"])
+             for u, v, d in g.edges(data=True)]
+    return nodes, edges
+
+
+def tier_counts(res: Analysis) -> dict[str, int]:
+    return {t.value: sum(1 for p in res.paths if p.tier == t.value) for t in Tier.most_urgent_first()}
+
+
+def detection_counts(snap: GraphSnapshot) -> dict[str, int]:
+    return {k: sum(1 for e in snap.edges if e.detected == k) for k in ("yes", "no", "untested")}
+
+
+def projection(snap: GraphSnapshot, ranking: list[FixRank], a: Assumptions) -> list[dict]:
+    """Exposure if the ranked fixes land one after another (what the trend chart shows)."""
+    g = to_networkx(snap, a)
+    points = [{"step": "today", "exposure": exposure_score(g, a)}]
+    for r in ranking:
+        if points[-1]["exposure"] == 0:
+            break
+        if r.node in g:
+            g.remove_node(r.node)
+            points.append({"step": r.node, "exposure": exposure_score(g, a), "effort": r.effort})
+    return points

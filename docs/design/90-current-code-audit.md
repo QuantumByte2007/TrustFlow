@@ -57,8 +57,8 @@ Each step is one pull request and keeps the tests green. S = under half a day, M
 | 0 | ✅ Golden tests: record the JSON of every `/api/*` endpoint on the SafeOps fixture | Safety net | S | done |
 | 1 | ✅ Shared `Tier` and one edge-status rule (`graph/rules.py`); Q1 settled. A10 (`Mode` names) moves to step 2 with the schemas | A7, A8 | S | done |
 | 2 | ✅ `contracts`, `exposure`, `discovery`, `governance`, `validation`, `findings`, `web` with `api.py` facades, ports, YAML adapters, `bootstrap.py`; import-linter in CI; `Mode` enums renamed | A1, A2, A9, A10 | L | done |
-| 3 | `web` routers, DTOs, mappers; reload without restart | A3, A4, A11 | M | after 2 |
-| 4 | Typed results in `exposure` (`AttackPath`, `CutPlan`, `FixRank`) | A5, A6 | M | after 2 |
+| 3 | ✅ `web` routers per module, DTOs (`web/dto.py`), mappers, coverage moved to `validation`; reload when the project's files change (`web/workspace.py`) | A3, A4, A11 | M | done |
+| 4 | ✅ Typed results in `exposure` (`exposure/domain/results.py`: `AttackPath`, `ChokePoint`, `CutPlan`, `FixRank`, `Sensitivity`); graph reads for the web moved to `views` | A5, A6 | M | done |
 | 5 | **Sandbox image**: MCP server with `stratus_*`, `kubescape_scan`, `kit_run_check`; console with `launch`, `cleanup`, `status`; tested against a local kind cluster | A13 | L | **now**, in parallel (depends on `contracts` only) |
 | 6 | Login (OIDC), campaigns and signed approvals in `governance` | A12 | M | after 2 |
 | 7 | `validation` sessions: Docker provisioner, redis events, terminal gateway, Stop; manual mode end to end | | L | after 5 and 6 |

@@ -42,7 +42,7 @@ def findings_from(graph_before: GraphSnapshot, graph_after: GraphSnapshot, rec: 
     status = _edge_status_after(graph_after)
     pair_to_id = {(e.from_.id, e.to.id): e.id for e in graph_after.edges}
     touched = {eid for s in rec.steps for eid in s.edges if s.verdict is not None}
-    chokes = {c["node"]: c for c in res.choke_points}
+    chokes = {c.node: c for c in res.choke_points}
 
     out: list[Finding] = []
     for p in res.paths:
@@ -63,7 +63,7 @@ def findings_from(graph_before: GraphSnapshot, graph_after: GraphSnapshot, rec: 
         owner = (jewel.get("crownJewel") or {}).get("owner", "unassigned")
         value = (jewel.get("crownJewel") or {}).get("value", "medium")
         # cheapest choke on this path as the recommended fix
-        best = max((n for n in p.nodes[1:-1] if n in chokes), key=lambda n: chokes[n]["pairsCut"], default=None)
+        best = max((n for n in p.nodes[1:-1] if n in chokes), key=lambda n: chokes[n].pairs_cut, default=None)
         fix = ""
         if best:
             bn = graph_after_node(graph_after, best)

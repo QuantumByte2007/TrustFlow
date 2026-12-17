@@ -19,6 +19,19 @@ result to a DTO.
 | `findings` | `findings.api` | `GET /api/findings`, `POST /api/findings/{id}/publish`, `POST /api/findings/{id}/accept` |
 | `terminal` | `validation.api` + PTY | `WS /ws/sessions/{id}/terminal` |
 
+## In the code today
+
+| File | Job |
+| --- | --- |
+| `app.py` | Assembles the app: mounts the routers and the static UI. Nothing else |
+| `routers/` | `exposure`, `governance`, `validation`, `findings`: one file per module, each endpoint calls that module's facade |
+| `dto.py` | Response models: the JSON contract with `app.js`. snake_case in Python, camelCase on the wire |
+| `mappers.py` | Domain objects to DTOs; also used by `trustflow analyze --json` |
+| `workspace.py` | The loaded project (`ProjectState`, immutable). Reloaded when `graph.yaml`, `connections.yaml`, the project's other YAML files or `snapshots/` change; a file that fails to load keeps the last good state |
+
+The golden tests (`tests/golden/api`) pin the JSON of every endpoint. The `discovery` router and the terminal
+gateway come with steps 6 to 8 of the migration plan.
+
 ## The terminal gateway
 
 | Mode | Browser → server | Server → browser |

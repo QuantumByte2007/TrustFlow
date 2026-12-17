@@ -31,9 +31,8 @@ load_connections = bootstrap.load_connections
 def cmd_analyze(args) -> int:
     res = analyze(load_snapshot(args.graph))
     if args.json:
-        print(json.dumps({"exposure": res.exposure, "paths": [p.__dict__ for p in res.paths],
-                          "chokePoints": res.choke_points, "minCut": res.min_cut, "fixRanking": res.fix_ranking,
-                          "sensitivity": res.sensitivity}, indent=2, default=str))
+        from trustflow.web import mappers
+        print(json.dumps(mappers.analysis(res), indent=2, default=str))
         return 0
     print(f"Exposure score: {res.exposure}   paths: {len(res.paths)}   entry-to-jewel pairs: {len(res.pairs)}")
     print("\nPaths (most likely first)")
@@ -41,13 +40,15 @@ def cmd_analyze(args) -> int:
         print(f"  {p.likelihood:5.3f}  {p.tier:6}  {','.join(p.labels):3}  {' > '.join(p.nodes)}")
     print("\nChoke points")
     for c in res.choke_points[:6]:
-        print(f"  {c['node']:14} paths {c['pathsThrough']}  pairs cut {c['pairsCut']}  [{c['effort']}] {c['fix']}")
-    print(f"\nCheapest cut ({res.min_cut['cost']:g} person-days): {', '.join(res.min_cut['nodes'])}")
+        print(f"  {c.node:14} paths {c.paths_through}  pairs cut {c.pairs_cut}  [{c.effort or '?'}] {c.fix or 'no fix designed yet'}")
+    cut = res.min_cut
+    cost = "no cut possible" if cut.cost is None else f"{cut.cost:g} person-days"
+    print(f"\nCheapest cut ({cost}): {', '.join(cut.nodes)}" + (f"  [{cut.note}]" if cut.note else ""))
     print("\nFix ranking (exposure removed per person-day)")
     for r in res.fix_ranking[:6]:
-        print(f"  {r['node']:14} -{r['share']:.0%} of exposure  {r['deltaPerDay']:.2f}/day  [{r['effort']}]")
+        print(f"  {r.node:14} -{r.share:.0%} of exposure  {r.delta_per_day:.2f}/day  [{r.effort}]")
     s = res.sensitivity
-    print(f"\nSensitivity (likelihoods +/-{s['delta']}): top {s['top']} {'stable' if s['stable'] else 'CHANGES'}")
+    print(f"\nSensitivity (likelihoods +/-{s.delta}): top {s.top} {'stable' if s.stable else 'CHANGES'}")
     return 0
 
 

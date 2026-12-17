@@ -142,3 +142,29 @@ def run(project: Project, p: Plan, kit_dir: str | Path, *, runner: CheckRunner, 
                                     strength=r.strength, detail=detail, log=log))
     rec.finished_at = datetime.now(timezone.utc)
     return rec
+
+
+@dataclass(frozen=True)
+class CheckCoverage:
+    """Which edges a playbook check proves, and which named paths those edges are on."""
+
+    check: Check
+    edges: list[str]
+    paths: list[str]
+
+
+def playbook_coverage(playbook: Playbook, snapshot: GraphSnapshot, res: Analysis) -> list[CheckCoverage]:
+    edge_pair = {(e.from_.id, e.to.id): e.id for e in snapshot.edges}
+    path_of_edge: dict[str, list[str]] = {}
+    for p in res.paths:
+        for u, v in zip(p.nodes, p.nodes[1:]):
+            eid = edge_pair.get((u, v))
+            if eid:
+                labels = path_of_edge.setdefault(eid, [])
+                labels.extend(lab for lab in p.labels if lab not in labels)
+    out = []
+    for c in playbook.checks:
+        edges = sorted({eid for r in c.results for eid in r.edges})
+        out.append(CheckCoverage(check=c, edges=edges,
+                                 paths=sorted({lab for eid in edges for lab in path_of_edge.get(eid, [])})))
+    return out
