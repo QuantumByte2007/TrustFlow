@@ -1,0 +1,20 @@
+[
+  {
+    "Act": 1,
+    "Attend": 6,
+    "Track": 2,
+    "exposure": 9.921,
+    "file": "2026-12-14T23-00Z.yaml",
+    "paths": 9,
+    "takenAt": "2026-12-14T23:00:00+00:00"
+  },
+  {
+    "Act": 1,
+    "Attend": 7,
+    "Track": 2,
+    "exposure": 11.8893,
+    "file": "2026-12-15T00-50Z.yaml",
+    "paths": 10,
+    "takenAt": "2026-12-15T00:50:00+00:00"
+  }
+]

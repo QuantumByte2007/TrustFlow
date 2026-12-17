@@ -11,10 +11,8 @@ from dataclasses import dataclass, field
 
 from trustflow.graph.analysis import Analysis, analyze
 from trustflow.graph.model import Assumptions
+from trustflow.graph.rules import tier_rank
 from trustflow.schemas.graph import GraphSnapshot
-
-TIER_RANK = {"Track": 0, "Attend": 1, "Act": 2}
-
 
 @dataclass
 class PathChange:
@@ -40,11 +38,11 @@ class GraphDiff:
 
     def gate(self, fail_on: str = "Track") -> tuple[bool, list[str]]:
         """Return (passed, reasons). New or escalated paths at or above `fail_on` fail the gate."""
-        floor = TIER_RANK[fail_on]
+        floor = tier_rank(fail_on)
         reasons = [f"new path ({p.tier}, p={p.likelihood:.3f}): {' > '.join(p.nodes)}"
-                   for p in self.new_paths if TIER_RANK[p.tier] >= floor]
+                   for p in self.new_paths if tier_rank(p.tier) >= floor]
         reasons += [f"path escalated {p.before_tier} -> {p.tier}: {' > '.join(p.nodes)}"
-                    for p in self.escalated_paths if TIER_RANK[p.tier] >= floor]
+                    for p in self.escalated_paths if tier_rank(p.tier) >= floor]
         return (not reasons, reasons)
 
 
@@ -62,7 +60,7 @@ def diff(base: GraphSnapshot, head: GraphSnapshot, a: Assumptions | None = None)
     for key, p in after.items():
         if key not in before:
             d.new_paths.append(PathChange(list(key), p.tier, p.likelihood, p.labels))
-        elif TIER_RANK[p.tier] > TIER_RANK[before[key].tier]:
+        elif tier_rank(p.tier) > tier_rank(before[key].tier):
             b = before[key]
             d.escalated_paths.append(PathChange(list(key), p.tier, p.likelihood, p.labels, b.tier, b.likelihood))
     for key, p in before.items():

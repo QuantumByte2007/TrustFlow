@@ -1,0 +1,21 @@
+{
+  "checks": [
+    {
+      "allowed": true,
+      "denies": [],
+      "edges": [
+        "e27",
+        "e28",
+        "e29"
+      ],
+      "id": "G",
+      "mode": "live",
+      "needsApproval": true,
+      "title": "Any pod to Loki to cancel tickets and bookings"
+    }
+  ],
+  "live": true,
+  "operator": "faik",
+  "operatorKind": "human",
+  "path": "G"
+}

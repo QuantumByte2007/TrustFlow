@@ -1,0 +1,393 @@
+{
+  "chokePoints": [
+    {
+      "effort": "S",
+      "fix": "Scoped AppProjects; targetRevision on a protected branch; required review on infra/gitops",
+      "name": "Argo CD project: default",
+      "node": "ARGO",
+      "pairsCut": 3,
+      "pathsThrough": 4
+    },
+    {
+      "effort": "M",
+      "fix": "Dedicated nodes for privileged workloads",
+      "name": "EKS node (root)",
+      "node": "NODE",
+      "pairsCut": 2,
+      "pathsThrough": 3
+    },
+    {
+      "effort": "S",
+      "fix": "Pod Security baseline on namespaces that only hold custom resources",
+      "name": "Privileged pod ns observability (PSA privileged)",
+      "node": "PRIV_POD",
+      "pairsCut": 2,
+      "pathsThrough": 3
+    },
+    {
+      "effort": "M",
+      "fix": "Security groups for pods on 5432; tenant isolation the application login cannot switch",
+      "name": "RDS PostgreSQL SG: node SG on 5432",
+      "node": "RDS",
+      "pairsCut": 2,
+      "pathsThrough": 3
+    },
+    {
+      "effort": "M",
+      "fix": "One Secret per service, mounted as files, holding only that service's keys",
+      "name": "Secret tiko-secrets (env of every tiko pod)",
+      "node": "TIKO_SECRETS",
+      "pairsCut": 2,
+      "pathsThrough": 3
+    },
+    {
+      "effort": "S",
+      "fix": "Run start --optimized; block /admin and /realms/master on the ALB; brute-force protection and MFA on master",
+      "name": "Keycloak master realm (start-dev, user 'admin')",
+      "node": "KC_MASTER",
+      "pairsCut": 2,
+      "pathsThrough": 2
+    },
+    {
+      "effort": "M",
+      "fix": "Accept the e-mail endpoint from notification-service only; restrict recipients",
+      "name": "organization-service POST /internal/.../emails",
+      "node": "ORG_SVC",
+      "pairsCut": 2,
+      "pathsThrough": 2
+    },
+    {
+      "effort": "S",
+      "fix": "WAF and path rules on the public ALB",
+      "name": "ALB tiko-public (internet-facing)",
+      "node": "ALB",
+      "pairsCut": 1,
+      "pathsThrough": 1
+    },
+    {
+      "effort": "S",
+      "fix": "Mask capability ids in the nginx log_format; keep capabilities out of URL paths",
+      "name": "Ticket ids and booking tokens in nginx access logs (31-day retention)",
+      "node": "CAP_IDS",
+      "pairsCut": 1,
+      "pathsThrough": 1
+    },
+    {
+      "effort": "M",
+      "fix": "Asymmetric gateway signing; services hold only the public key",
+      "name": "TIKO_CONTEXT_KEY",
+      "node": "CTX_KEY",
+      "pairsCut": 1,
+      "pathsThrough": 1
+    },
+    {
+      "effort": "M",
+      "fix": "One broker user per service with queue-level permissions",
+      "name": "RabbitMQ queue email notices",
+      "node": "EMAIL_Q",
+      "pairsCut": 1,
+      "pathsThrough": 1
+    },
+    {
+      "effort": "M",
+      "fix": "Auth on Loki (gateway) and a NetworkPolicy limiting port 3100 to Alloy and Grafana",
+      "name": "Loki (auth_enabled false, no NetworkPolicy in observability)",
+      "node": "LOKI",
+      "pairsCut": 1,
+      "pathsThrough": 1
+    },
+    {
+      "effort": "M",
+      "fix": "Check the producer of e-mail requests",
+      "name": "notification-service EmailDelivery",
+      "node": "NOTIF",
+      "pairsCut": 1,
+      "pathsThrough": 1
+    },
+    {
+      "effort": "S",
+      "fix": "Remove manage-clients and manage-users from tiko-platform",
+      "name": "PLATFORM_CLIENT_SECRET (tiko-platform)",
+      "node": "PLATFORM_CS",
+      "pairsCut": 1,
+      "pathsThrough": 1
+    },
+    {
+      "effort": "S",
+      "fix": "Live-mode payments in production; test mode only where the environment says so",
+      "name": "Public signup + Stripe test checkout",
+      "node": "SIGNUP",
+      "pairsCut": 1,
+      "pathsThrough": 1
+    },
+    {
+      "effort": "S",
+      "fix": "Delete the Pod Identity association after each setup run",
+      "name": "SA db-setup/db-setup",
+      "node": "DBSETUP_SA",
+      "pairsCut": 0,
+      "pathsThrough": 1
+    },
+    {
+      "effort": "M",
+      "fix": "Per-service database roles",
+      "name": "Service DB passwords",
+      "node": "DB_CREDS",
+      "pairsCut": 0,
+      "pathsThrough": 1
+    },
+    {
+      "effort": "S",
+      "fix": "Scope the setup role to the setup window",
+      "name": "IAM role tiko-db-setup (Pod Identity)",
+      "node": "IAM_DBSETUP",
+      "pairsCut": 0,
+      "pathsThrough": 1
+    },
+    {
+      "effort": "S",
+      "fix": "Rotate the master secret after setup",
+      "name": "RDS master secret",
+      "node": "RDS_MASTER",
+      "pairsCut": 0,
+      "pathsThrough": 1
+    }
+  ],
+  "minCut": {
+    "cost": 10.0,
+    "fixToDesign": [],
+    "fixes": [
+      {
+        "effort": "S",
+        "fix": "Mask capability ids in the nginx log_format; keep capabilities out of URL paths",
+        "node": "CAP_IDS"
+      },
+      {
+        "effort": "S",
+        "fix": "Run start --optimized; block /admin and /realms/master on the ALB; brute-force protection and MFA on master",
+        "node": "KC_MASTER"
+      },
+      {
+        "effort": "M",
+        "fix": "Accept the e-mail endpoint from notification-service only; restrict recipients",
+        "node": "ORG_SVC"
+      },
+      {
+        "effort": "S",
+        "fix": "Remove manage-clients and manage-users from tiko-platform",
+        "node": "PLATFORM_CS"
+      },
+      {
+        "effort": "M",
+        "fix": "Security groups for pods on 5432; tenant isolation the application login cannot switch",
+        "node": "RDS"
+      },
+      {
+        "effort": "S",
+        "fix": "Live-mode payments in production; test mode only where the environment says so",
+        "node": "SIGNUP"
+      }
+    ],
+    "nodes": [
+      "CAP_IDS",
+      "KC_MASTER",
+      "ORG_SVC",
+      "PLATFORM_CS",
+      "RDS",
+      "SIGNUP"
+    ],
+    "uncuttable": []
+  },
+  "ranking": [
+    {
+      "deltaExposure": 3.1089,
+      "deltaPerDay": 3.1089,
+      "effort": "S",
+      "fix": "Scoped AppProjects; targetRevision on a protected branch; required review on infra/gitops",
+      "name": "Argo CD project: default",
+      "node": "ARGO",
+      "share": 0.2615
+    },
+    {
+      "deltaExposure": 2.916,
+      "deltaPerDay": 2.916,
+      "effort": "S",
+      "fix": "Run start --optimized; block /admin and /realms/master on the ALB; brute-force protection and MFA on master",
+      "name": "Keycloak master realm (start-dev, user 'admin')",
+      "node": "KC_MASTER",
+      "share": 0.2453
+    },
+    {
+      "deltaExposure": 2.3117,
+      "deltaPerDay": 2.3117,
+      "effort": "S",
+      "fix": "Pod Security baseline on namespaces that only hold custom resources",
+      "name": "Privileged pod ns observability (PSA privileged)",
+      "node": "PRIV_POD",
+      "share": 0.1944
+    },
+    {
+      "deltaExposure": 1.9683,
+      "deltaPerDay": 1.9683,
+      "effort": "S",
+      "fix": "Mask capability ids in the nginx log_format; keep capabilities out of URL paths",
+      "name": "Ticket ids and booking tokens in nginx access logs (31-day retention)",
+      "node": "CAP_IDS",
+      "share": 0.1656
+    },
+    {
+      "deltaExposure": 1.7496,
+      "deltaPerDay": 1.7496,
+      "effort": "S",
+      "fix": "WAF and path rules on the public ALB",
+      "name": "ALB tiko-public (internet-facing)",
+      "node": "ALB",
+      "share": 0.1472
+    },
+    {
+      "deltaExposure": 1.5943,
+      "deltaPerDay": 1.5943,
+      "effort": "S",
+      "fix": "Remove manage-clients and manage-users from tiko-platform",
+      "name": "PLATFORM_CLIENT_SECRET (tiko-platform)",
+      "node": "PLATFORM_CS",
+      "share": 0.1341
+    },
+    {
+      "deltaExposure": 3.2271,
+      "deltaPerDay": 1.0757,
+      "effort": "M",
+      "fix": "Security groups for pods on 5432; tenant isolation the application login cannot switch",
+      "name": "RDS PostgreSQL SG: node SG on 5432",
+      "node": "RDS",
+      "share": 0.2714
+    },
+    {
+      "deltaExposure": 0.81,
+      "deltaPerDay": 0.81,
+      "effort": "S",
+      "fix": "Live-mode payments in production; test mode only where the environment says so",
+      "name": "Public signup + Stripe test checkout",
+      "node": "SIGNUP",
+      "share": 0.0681
+    },
+    {
+      "deltaExposure": 2.3117,
+      "deltaPerDay": 0.7706,
+      "effort": "M",
+      "fix": "Dedicated nodes for privileged workloads",
+      "name": "EKS node (root)",
+      "node": "NODE",
+      "share": 0.1944
+    },
+    {
+      "deltaExposure": 2.3117,
+      "deltaPerDay": 0.7706,
+      "effort": "M",
+      "fix": "One Secret per service, mounted as files, holding only that service's keys",
+      "name": "Secret tiko-secrets (env of every tiko pod)",
+      "node": "TIKO_SECRETS",
+      "share": 0.1944
+    },
+    {
+      "deltaExposure": 1.9683,
+      "deltaPerDay": 0.6561,
+      "effort": "M",
+      "fix": "Auth on Loki (gateway) and a NetworkPolicy limiting port 3100 to Alloy and Grafana",
+      "name": "Loki (auth_enabled false, no NetworkPolicy in observability)",
+      "node": "LOKI",
+      "share": 0.1656
+    },
+    {
+      "deltaExposure": 1.3735,
+      "deltaPerDay": 0.4578,
+      "effort": "M",
+      "fix": "Accept the e-mail endpoint from notification-service only; restrict recipients",
+      "name": "organization-service POST /internal/.../emails",
+      "node": "ORG_SVC",
+      "share": 0.1155
+    },
+    {
+      "deltaExposure": 0.7174,
+      "deltaPerDay": 0.2391,
+      "effort": "M",
+      "fix": "Asymmetric gateway signing; services hold only the public key",
+      "name": "TIKO_CONTEXT_KEY",
+      "node": "CTX_KEY",
+      "share": 0.0603
+    },
+    {
+      "deltaExposure": 0.6561,
+      "deltaPerDay": 0.2187,
+      "effort": "M",
+      "fix": "One broker user per service with queue-level permissions",
+      "name": "RabbitMQ queue email notices",
+      "node": "EMAIL_Q",
+      "share": 0.0552
+    },
+    {
+      "deltaExposure": 0.6561,
+      "deltaPerDay": 0.2187,
+      "effort": "M",
+      "fix": "Check the producer of e-mail requests",
+      "name": "notification-service EmailDelivery",
+      "node": "NOTIF",
+      "share": 0.0552
+    },
+    {
+      "deltaExposure": 0.0797,
+      "deltaPerDay": 0.0797,
+      "effort": "S",
+      "fix": "Delete the Pod Identity association after each setup run",
+      "name": "SA db-setup/db-setup",
+      "node": "DBSETUP_SA",
+      "share": 0.0067
+    },
+    {
+      "deltaExposure": 0.0797,
+      "deltaPerDay": 0.0797,
+      "effort": "S",
+      "fix": "Scope the setup role to the setup window",
+      "name": "IAM role tiko-db-setup (Pod Identity)",
+      "node": "IAM_DBSETUP",
+      "share": 0.0067
+    },
+    {
+      "deltaExposure": 0.0797,
+      "deltaPerDay": 0.0797,
+      "effort": "S",
+      "fix": "Rotate the master secret after setup",
+      "name": "RDS master secret",
+      "node": "RDS_MASTER",
+      "share": 0.0067
+    }
+  ],
+  "sensitivity": {
+    "delta": 0.2,
+    "rankings": {
+      "+0.0": [
+        "ARGO",
+        "KC_MASTER",
+        "PRIV_POD",
+        "CAP_IDS",
+        "ALB"
+      ],
+      "+0.2": [
+        "KC_MASTER",
+        "ARGO",
+        "PRIV_POD",
+        "ALB",
+        "CAP_IDS"
+      ],
+      "-0.2": [
+        "CAP_IDS",
+        "ARGO",
+        "SIGNUP",
+        "PRIV_POD",
+        "RDS"
+      ]
+    },
+    "stable": false,
+    "top": 5
+  }
+}

@@ -16,9 +16,10 @@ import networkx as nx
 
 from trustflow.graph.analysis import Analysis, analyze
 from trustflow.graph.model import Assumptions, load_snapshot
+from trustflow.graph.rules import Tier, tier_rank
 from trustflow.schemas.graph import GraphSnapshot
 
-SLA_DAYS = {"Act": 7, "Attend": 30, "Track": 90}
+SLA_DAYS = {t.value: t.sla_days for t in Tier.most_urgent_first()}
 DUE_SOON = 0.75  # share of the SLA used up before a path counts as "due soon"
 
 
@@ -56,8 +57,8 @@ def owners(res: Analysis, g: nx.DiGraph) -> dict:
     out: dict[str, dict[str, int]] = {}
     for p in res.paths:
         owner = g.nodes[p.jewel]["jewel"]["owner"]
-        out.setdefault(owner, {"Act": 0, "Attend": 0, "Track": 0})[p.tier] += 1
-    return dict(sorted(out.items(), key=lambda kv: (-kv[1]["Act"], -kv[1]["Attend"], -sum(kv[1].values()), kv[0])))
+        out.setdefault(owner, {t.value: 0 for t in Tier.most_urgent_first()})[p.tier] += 1
+    return dict(sorted(out.items(), key=lambda kv: (-kv[1][Tier.act.value], -kv[1][Tier.attend.value], -sum(kv[1].values()), kv[0])))
 
 
 def flows(res: Analysis, g: nx.DiGraph) -> list[dict]:
@@ -76,7 +77,7 @@ def flows(res: Analysis, g: nx.DiGraph) -> list[dict]:
     for (u, v, tier), n in links.items():
         m = merged.setdefault((u, v), {"from": u, "to": v, "flow": 0, "tier": tier})
         m["flow"] += n
-        if tier and (m["tier"] is None or ["Track", "Attend", "Act"].index(tier) > ["Track", "Attend", "Act"].index(m["tier"])):
+        if tier and (m["tier"] is None or tier_rank(tier) > tier_rank(m["tier"])):
             m["tier"] = tier
     return list(merged.values())
 
@@ -89,5 +90,5 @@ def history(snapshot_dir: FsPath | None, a: Assumptions) -> list[dict]:
         s = load_snapshot(f)
         r = analyze(s, a)
         out.append({"file": f.name, "takenAt": s.taken_at, "exposure": round(r.exposure, 4), "paths": len(r.paths),
-                    **{t: sum(1 for p in r.paths if p.tier == t) for t in ("Act", "Attend", "Track")}})
+                    **{t: sum(1 for p in r.paths if p.tier == t) for t in (x.value for x in Tier.most_urgent_first())}})
     return sorted(out, key=lambda h: h["takenAt"])

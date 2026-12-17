@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 import networkx as nx
 
 from trustflow.graph.model import Assumptions, entries, jewels, pivots, to_networkx
+from trustflow.graph.rules import Tier
 from trustflow.schemas.graph import GraphSnapshot
 
 MAX_PATH_LEN = 12  # hops; attack paths longer than this are not enumerated
@@ -50,10 +51,10 @@ def sla_tier(g: nx.DiGraph, p: Path) -> str:
     value = g.nodes[p.jewel]["jewel"]["value"]
     profile = g.nodes[p.entry]["entry"]["profile"]
     if (value == "high" and p.validated) or (profile == "internet" and p.likelihood >= 0.5):
-        return "Act"
+        return Tier.act.value
     if value in ("high", "medium") and p.likelihood >= 0.2:
-        return "Attend"
-    return "Track"
+        return Tier.attend.value
+    return Tier.track.value
 
 
 def enumerate_paths(g: nx.DiGraph) -> list[Path]:

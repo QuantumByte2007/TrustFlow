@@ -22,6 +22,7 @@ import yaml
 from trustflow.connections.policy import Action, check
 from trustflow.export.opengraph import to_opengraph
 from trustflow.graph import analyze, load_snapshot
+from trustflow.graph.rules import Tier
 from trustflow.schemas import Connection, Evidence, GraphSnapshot, SecurityContract
 
 
@@ -247,7 +248,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--live", action="store_true"); c.add_argument("--approved-by"); c.set_defaults(f=cmd_check_scope)
     s = sub.add_parser("schemas"); s.add_argument("-o", "--output", default="schemas"); s.set_defaults(f=cmd_schemas)
     df = sub.add_parser("diff"); df.add_argument("base"); df.add_argument("head")
-    df.add_argument("--fail-on", default="Track", type=str.title, choices=["Track", "Attend", "Act"])
+    df.add_argument("--fail-on", default="Track", type=str.title, choices=[t.value for t in Tier])
     df.add_argument("--format", default="text", choices=["text", "md", "json"]); df.set_defaults(f=cmd_diff)
     ad = sub.add_parser("adapt"); ad.add_argument("tool", choices=["kubescape"]); ad.add_argument("report")
     ad.add_argument("-o", "--output", required=True); ad.add_argument("--name"); ad.set_defaults(f=cmd_adapt)

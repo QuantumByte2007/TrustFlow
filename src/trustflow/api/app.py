@@ -16,6 +16,7 @@ from trustflow.connections.policy import Action, Decision, check
 from trustflow.export.opengraph import to_opengraph
 from trustflow.graph.analysis import analyze, exposure_score
 from trustflow.graph.model import Assumptions, load_snapshot, to_networkx
+from trustflow.graph.rules import Tier
 
 STATIC = Path(__file__).parent / "static"
 
@@ -56,7 +57,7 @@ def create_app(graph_path: str, connections_path: str, snapshots_dir: str | None
 
     @app.get("/api/overview")
     def overview():
-        tiers = {t: sum(1 for p in res.paths if p.tier == t) for t in ("Act", "Attend", "Track")}
+        tiers = {t: sum(1 for p in res.paths if p.tier == t) for t in (x.value for x in Tier.most_urgent_first())}
         detected = {k: sum(1 for e in snap.edges if e.detected == k) for k in ("yes", "no", "untested")}
         return {
             "snapshot": snap.name, "takenAt": snap.taken_at,

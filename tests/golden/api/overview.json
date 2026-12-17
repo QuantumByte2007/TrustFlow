@@ -1,0 +1,167 @@
+{
+  "detection": {
+    "no": 0,
+    "untested": 29,
+    "yes": 0
+  },
+  "edgeStatus": {
+    "conditional": 3,
+    "static": 26
+  },
+  "edges": 29,
+  "entries": 4,
+  "exposure": 11.8893,
+  "exposureCeiling": 34.5,
+  "jewels": 5,
+  "minCut": {
+    "cost": 10.0,
+    "fixToDesign": [],
+    "fixes": [
+      {
+        "effort": "S",
+        "fix": "Mask capability ids in the nginx log_format; keep capabilities out of URL paths",
+        "node": "CAP_IDS"
+      },
+      {
+        "effort": "S",
+        "fix": "Run start --optimized; block /admin and /realms/master on the ALB; brute-force protection and MFA on master",
+        "node": "KC_MASTER"
+      },
+      {
+        "effort": "M",
+        "fix": "Accept the e-mail endpoint from notification-service only; restrict recipients",
+        "node": "ORG_SVC"
+      },
+      {
+        "effort": "S",
+        "fix": "Remove manage-clients and manage-users from tiko-platform",
+        "node": "PLATFORM_CS"
+      },
+      {
+        "effort": "M",
+        "fix": "Security groups for pods on 5432; tenant isolation the application login cannot switch",
+        "node": "RDS"
+      },
+      {
+        "effort": "S",
+        "fix": "Live-mode payments in production; test mode only where the environment says so",
+        "node": "SIGNUP"
+      }
+    ],
+    "nodes": [
+      "CAP_IDS",
+      "KC_MASTER",
+      "ORG_SVC",
+      "PLATFORM_CS",
+      "RDS",
+      "SIGNUP"
+    ],
+    "uncuttable": []
+  },
+  "paths": 10,
+  "previous": {
+    "escalated": 0,
+    "exposureBefore": 9.921,
+    "file": "2026-12-14T23-00Z.yaml",
+    "newPaths": 1,
+    "removedPaths": 0,
+    "takenAt": "2026-12-14T23:00:00+00:00"
+  },
+  "projection": [
+    {
+      "exposure": 11.8893,
+      "step": "today"
+    },
+    {
+      "effort": "S",
+      "exposure": 8.7804,
+      "step": "ARGO"
+    },
+    {
+      "effort": "S",
+      "exposure": 5.8644,
+      "step": "KC_MASTER"
+    },
+    {
+      "effort": "S",
+      "exposure": 5.8644,
+      "step": "PRIV_POD"
+    },
+    {
+      "effort": "S",
+      "exposure": 3.8961,
+      "step": "CAP_IDS"
+    },
+    {
+      "effort": "S",
+      "exposure": 3.8961,
+      "step": "ALB"
+    },
+    {
+      "effort": "S",
+      "exposure": 3.8961,
+      "step": "PLATFORM_CS"
+    },
+    {
+      "effort": "M",
+      "exposure": 1.4661,
+      "step": "RDS"
+    },
+    {
+      "effort": "S",
+      "exposure": 0.6561,
+      "step": "SIGNUP"
+    },
+    {
+      "effort": "M",
+      "exposure": 0.6561,
+      "step": "NODE"
+    },
+    {
+      "effort": "M",
+      "exposure": 0.6561,
+      "step": "TIKO_SECRETS"
+    },
+    {
+      "effort": "M",
+      "exposure": 0.6561,
+      "step": "LOKI"
+    },
+    {
+      "effort": "M",
+      "exposure": 0.0,
+      "step": "ORG_SVC"
+    }
+  ],
+  "sensitivityStable": false,
+  "sla": {
+    "asOf": "2026-12-15T00:50:00+00:00",
+    "counts": {
+      "DUE_SOON": 0,
+      "ON_TRACK": 10,
+      "VIOLATED": 0
+    },
+    "daysAhead": 0,
+    "meanAgeDays": 0.158,
+    "slaDays": {
+      "Act": 7,
+      "Attend": 30,
+      "Track": 90
+    }
+  },
+  "snapshot": "safeops-review-2026-12-15",
+  "takenAt": "2026-12-15T00:50:00+00:00",
+  "tiers": {
+    "Act": 1,
+    "Attend": 7,
+    "Track": 2
+  },
+  "topChoke": {
+    "effort": "S",
+    "fix": "Scoped AppProjects; targetRevision on a protected branch; required review on infra/gitops",
+    "name": "Argo CD project: default",
+    "node": "ARGO",
+    "pairsCut": 3,
+    "pathsThrough": 4
+  }
+}

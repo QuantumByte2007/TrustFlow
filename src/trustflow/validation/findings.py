@@ -12,11 +12,11 @@ from datetime import datetime, timezone
 
 from trustflow.graph.analysis import Analysis, analyze
 from trustflow.graph.model import Assumptions
+from trustflow.graph.rules import run_outcome, tier_rank
 from trustflow.schemas.evidence import Evidence
 from trustflow.schemas.graph import GraphSnapshot
 from trustflow.schemas.validation import RunRecord
 
-STATUS_RANK = {"refuted": -1, "conditional": 0, "static": 1, "validated": 2}
 
 
 def evidence_of(rec: RunRecord, connection_id: str) -> list[Evidence]:
@@ -41,28 +41,26 @@ def apply_to_graph(graph: GraphSnapshot, rec: RunRecord) -> tuple[GraphSnapshot,
     by_id = {e.id: e for e in g.edges}
     changes: list[str] = []
     now = rec.finished_at or datetime.now(timezone.utc)
-    # strongest signal per edge wins within one run: a holds exercised check beats a supporting one
+    # one outcome per edge for this run (graph/rules.py); it replaces whatever an earlier run concluded
+    steps_by_edge: dict[str, list] = {}
     for s in rec.steps:
-        if s.verdict is None or s.strength != "exercised":
-            continue
-        new = "validated" if s.verdict == "holds" else "refuted" if s.verdict == "blocked" else None
-        if new is None:
-            continue
         for eid in s.edges:
-            e = by_id.get(eid)
-            if e is None:
-                continue
-            # refuted only overrides when the check truly blocked; validated always records the proof
-            if new == "validated":
-                e.status = "validated"
-                # the check ran; whether a detection fired is not known from the kit result alone
-                e.detected = "untested"
-                e.evidence = list(dict.fromkeys([*e.evidence, f"run:{rec.id}:{s.check_id}"]))
-                changes.append(f"{eid} -> validated ({s.check_id})")
-            elif e.status != "validated":
-                e.status = "refuted"
-                e.evidence = list(dict.fromkeys([*e.evidence, f"run:{rec.id}:{s.check_id} refuted"]))
-                changes.append(f"{eid} -> refuted ({s.check_id})")
+            steps_by_edge.setdefault(eid, []).append(s)
+    for eid, steps in steps_by_edge.items():
+        e = by_id.get(eid)
+        outcome = run_outcome([(s.verdict, s.strength) for s in steps])
+        if e is None or outcome is None:
+            continue
+        deciding = [s.check_id for s in steps if s.strength == "exercised"
+                    and s.verdict == ("holds" if outcome == "validated" else "blocked")]
+        e.status = outcome
+        if outcome == "validated":
+            # the check ran; whether a detection fired is not known from the kit result alone
+            e.detected = "untested"
+            e.evidence = list(dict.fromkeys([*e.evidence, *(f"run:{rec.id}:{c}" for c in deciding)]))
+        else:
+            e.evidence = list(dict.fromkeys([*e.evidence, *(f"run:{rec.id}:{c} refuted" for c in deciding)]))
+        changes.append(f"{eid} -> {outcome} ({', '.join(deciding)})")
     g.taken_at = now
     return g, changes
 
@@ -133,8 +131,7 @@ def findings_from(graph_before: GraphSnapshot, graph_after: GraphSnapshot, rec: 
         ))
     # most serious first
     order = {"proven": 0, "partially-proven": 1, "unproven": 2, "refuted": 3}
-    tier = {"Act": 0, "Attend": 1, "Track": 2}
-    out.sort(key=lambda f: (order[f.status], tier.get(f.tier, 9), -f.likelihood))
+    out.sort(key=lambda f: (order[f.status], -tier_rank(f.tier), -f.likelihood))
     return out
 
 

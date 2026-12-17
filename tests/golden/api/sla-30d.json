@@ -1,0 +1,157 @@
+{
+  "asOf": "2027-01-14T00:50:00+00:00",
+  "counts": {
+    "DUE_SOON": 0,
+    "ON_TRACK": 2,
+    "VIOLATED": 8
+  },
+  "daysAhead": 30,
+  "meanAgeDays": 30.158,
+  "points": [
+    {
+      "ageDays": 30.16,
+      "firstSeen": "2026-12-14T21:00:00+00:00",
+      "labels": [
+        "F1"
+      ],
+      "likelihood": 0.81,
+      "owner": "billing",
+      "path": "INTERNET > SIGNUP > ORG_ADMIN",
+      "risk": 0.81,
+      "slaDays": 7,
+      "status": "VIOLATED",
+      "tier": "Act"
+    },
+    {
+      "ageDays": 30.137,
+      "firstSeen": "2026-12-14T21:32:00+00:00",
+      "labels": [
+        "G"
+      ],
+      "likelihood": 0.6561,
+      "owner": "platform-queue",
+      "path": "POD_ANY > LOKI > CAP_IDS > BOOKINGS",
+      "risk": 1.968,
+      "slaDays": 30,
+      "status": "VIOLATED",
+      "tier": "Attend"
+    },
+    {
+      "ageDays": 30.16,
+      "firstSeen": "2026-12-14T21:00:00+00:00",
+      "labels": [
+        "E"
+      ],
+      "likelihood": 0.6561,
+      "owner": "platform-notifications",
+      "path": "RMQ_CREDS > EMAIL_Q > NOTIF > ORG_SVC > SES",
+      "risk": 0.656,
+      "slaDays": 30,
+      "status": "VIOLATED",
+      "tier": "Attend"
+    },
+    {
+      "ageDays": 30.16,
+      "firstSeen": "2026-12-14T21:00:00+00:00",
+      "labels": [
+        "B"
+      ],
+      "likelihood": 0.5314,
+      "owner": "platform-identity",
+      "path": "GIT > ARGO > PRIV_POD > NODE > TIKO_SECRETS > PLATFORM_CS > KC_TIKO",
+      "risk": 1.594,
+      "slaDays": 30,
+      "status": "VIOLATED",
+      "tier": "Attend"
+    },
+    {
+      "ageDays": 30.16,
+      "firstSeen": "2026-12-14T21:00:00+00:00",
+      "labels": [
+        "B"
+      ],
+      "likelihood": 0.4783,
+      "owner": "platform-notifications",
+      "path": "GIT > ARGO > PRIV_POD > NODE > TIKO_SECRETS > CTX_KEY > ORG_SVC > SES",
+      "risk": 0.717,
+      "slaDays": 30,
+      "status": "VIOLATED",
+      "tier": "Attend"
+    },
+    {
+      "ageDays": 30.16,
+      "firstSeen": "2026-12-14T21:00:00+00:00",
+      "labels": [
+        "C"
+      ],
+      "likelihood": 0.405,
+      "owner": "platform-data",
+      "path": "POD_ANY > RDS > TENANT_DATA",
+      "risk": 2.43,
+      "slaDays": 30,
+      "status": "VIOLATED",
+      "tier": "Attend"
+    },
+    {
+      "ageDays": 30.16,
+      "firstSeen": "2026-12-14T21:00:00+00:00",
+      "labels": [
+        "D"
+      ],
+      "likelihood": 0.2657,
+      "owner": "platform-data",
+      "path": "GIT > ARGO > DBSETUP_SA > IAM_DBSETUP > RDS_MASTER > RDS > TENANT_DATA",
+      "risk": 0.797,
+      "slaDays": 30,
+      "status": "VIOLATED",
+      "tier": "Attend"
+    },
+    {
+      "ageDays": 30.16,
+      "firstSeen": "2026-12-14T21:00:00+00:00",
+      "labels": [
+        "B"
+      ],
+      "likelihood": 0.2391,
+      "owner": "platform-data",
+      "path": "GIT > ARGO > PRIV_POD > NODE > TIKO_SECRETS > DB_CREDS > RDS > TENANT_DATA",
+      "risk": 0.717,
+      "slaDays": 30,
+      "status": "VIOLATED",
+      "tier": "Attend"
+    },
+    {
+      "ageDays": 30.16,
+      "firstSeen": "2026-12-14T21:00:00+00:00",
+      "labels": [
+        "C"
+      ],
+      "likelihood": 0.1944,
+      "owner": "platform-identity",
+      "path": "POD_ANY > KC_MASTER > KC_TIKO",
+      "risk": 1.166,
+      "slaDays": 90,
+      "status": "ON_TRACK",
+      "tier": "Track"
+    },
+    {
+      "ageDays": 30.16,
+      "firstSeen": "2026-12-14T21:00:00+00:00",
+      "labels": [
+        "A"
+      ],
+      "likelihood": 0.175,
+      "owner": "platform-identity",
+      "path": "INTERNET > ALB > KC_MASTER > KC_TIKO",
+      "risk": 1.75,
+      "slaDays": 90,
+      "status": "ON_TRACK",
+      "tier": "Track"
+    }
+  ],
+  "slaDays": {
+    "Act": 7,
+    "Attend": 30,
+    "Track": 90
+  }
+}

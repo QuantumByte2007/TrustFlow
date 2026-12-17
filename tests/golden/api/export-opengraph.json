@@ -1,0 +1,1144 @@
+{
+  "graph": {
+    "edges": [
+      {
+        "end": {
+          "match_by": "id",
+          "value": "ALB"
+        },
+        "kind": "TF_EXPOSED",
+        "properties": {
+          "attack": [
+            "T1190"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/apps/tiko/overlays/prod/ingress-alb.yaml:6"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "INTERNET"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "KC_MASTER"
+        },
+        "kind": "TF_ROUTES__ADMIN",
+        "properties": {
+          "attack": [],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/apps/tiko/overlays/prod/ingress-alb.yaml:33-42",
+            "infra/gitops/apps/tiko/base/keycloak/keycloak.yaml:76"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "ALB"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "KC_TIKO"
+        },
+        "kind": "TF_PASSWORD_GUESS___REALM_ADMIN",
+        "properties": {
+          "attack": [
+            "T1110"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "k8s/secret.yaml:24",
+            "infra/gitops/apps/tiko/base/keycloak/scripts/keycloak-bootstrap.sh:119"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.216,
+          "precondition": "guessable password for the master admin",
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "conditional"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "KC_MASTER"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "SIGNUP"
+        },
+        "kind": "TF_SIGNUP",
+        "properties": {
+          "attack": [],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "backend/organization-service/.../signup/SignupController.java:59"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "INTERNET"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "ORG_ADMIN"
+        },
+        "kind": "TF_TEST_CARD_PAY",
+        "properties": {
+          "attack": [],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "backend/organization-service/.../billing/provider/StripePaymentProvider.java:34",
+            "infra/gitops/apps/tiko/overlays/prod/configmap-prod.yaml:47"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "SIGNUP"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "KC_MASTER"
+        },
+        "kind": "TF_NETPOL_ALLOWS_10_0_0_0_16",
+        "properties": {
+          "attack": [],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/apps/tiko/overlays/prod/network-policies-aws.yaml:21-37",
+            "infra/terraform/network/main.tf:19-23"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "POD_ANY"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "RDS"
+        },
+        "kind": "TF_SG_ALLOWS_5432",
+        "properties": {
+          "attack": [],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/terraform/data/main.tf:55-64"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "POD_ANY"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "ARGO"
+        },
+        "kind": "TF_AUTO_SYNC_HEAD",
+        "properties": {
+          "attack": [
+            "T1195.002"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/observability/argocd/*.yaml",
+            "infra/gitops/security/falco/argocd/*.yaml"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "GIT"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "PRIV_POD"
+        },
+        "kind": "TF_CREATE_POD",
+        "properties": {
+          "attack": [
+            "T1610"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/observability/argocd/observability-config.yaml:18",
+            "infra/gitops/observability/argocd/alloy.yaml:41"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "ARGO"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "NODE"
+        },
+        "kind": "TF_CE_PRIV_MOUNT___CE_NSENTER",
+        "properties": {
+          "attack": [
+            "T1611"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "Pod Security Admission enforce=privileged"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "PRIV_POD"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "TIKO_SECRETS"
+        },
+        "kind": "TF_READ_POD_ENV",
+        "properties": {
+          "attack": [
+            "T1552.007"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/apps/tiko/base/appointment-service.yaml:57-76",
+            "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "NODE"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "CTX_KEY"
+        },
+        "kind": "TF_CONTAINS",
+        "properties": {
+          "attack": [
+            "T1552"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24",
+            "k8s/secret.yaml"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "TIKO_SECRETS"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "PLATFORM_CS"
+        },
+        "kind": "TF_CONTAINS",
+        "properties": {
+          "attack": [
+            "T1552"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24",
+            "k8s/secret.yaml"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "TIKO_SECRETS"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "DB_CREDS"
+        },
+        "kind": "TF_CONTAINS",
+        "properties": {
+          "attack": [
+            "T1552"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24",
+            "k8s/secret.yaml"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "TIKO_SECRETS"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "ORG_SVC"
+        },
+        "kind": "TF_FORGE_SERVICE_CTX",
+        "properties": {
+          "attack": [
+            "T1550"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "backend/tiko-context/.../ContextSigner.java:41"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "CTX_KEY"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "KC_TIKO"
+        },
+        "kind": "TF_MANAGE_USERS___MANAGE_CLIENTS",
+        "properties": {
+          "attack": [
+            "T1098"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/apps/tiko/base/keycloak/scripts/keycloak-bootstrap.sh:204-206"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "PLATFORM_CS"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "RDS"
+        },
+        "kind": "TF_AUTH_AS_SERVICE",
+        "properties": {
+          "attack": [
+            "T1078"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/terraform/data/main.tf:55-64"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "DB_CREDS"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "TENANT_DATA"
+        },
+        "kind": "TF_SET_TIKO_ORG_ID__RLS_BY_GUC",
+        "properties": {
+          "attack": [
+            "T1213"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "backend/tiko-context/.../TenantDataSource.java:27-28"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.45,
+          "precondition": "a database login (given on paths B and D, missing on path C)",
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "conditional"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "RDS"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "SES"
+        },
+        "kind": "TF_SEND_MAIL_ANY_RECIPIENT",
+        "properties": {
+          "attack": [
+            "T1566"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "backend/organization-service/.../internal/InternalEmailController.java:33-63"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "ORG_SVC"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "DBSETUP_SA"
+        },
+        "kind": "TF_CREATE_POD_AS_SA",
+        "properties": {
+          "attack": [
+            "T1610"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/observability/argocd/*.yaml (project: default)"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "ARGO"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "IAM_DBSETUP"
+        },
+        "kind": "TF_POD_IDENTITY",
+        "properties": {
+          "attack": [
+            "T1078.004"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/terraform/data/setup-job.tf:72-79"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "DBSETUP_SA"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "RDS_MASTER"
+        },
+        "kind": "TF_GET_SECRET_VALUE",
+        "properties": {
+          "attack": [
+            "T1555.006"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/terraform/data/setup-job.tf:32-39"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "IAM_DBSETUP"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "RDS"
+        },
+        "kind": "TF_AUTH_AS_MASTER",
+        "properties": {
+          "attack": [
+            "T1078"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/terraform/data/main.tf:55-64 (master login, RDS reachable from the node security group)",
+            "infra/gitops/platform/db-setup/scripts/create-databases.sh:27 (each service role granted to the master WITH INHERIT TRUE, SET TRUE)"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "RDS_MASTER"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "EMAIL_Q"
+        },
+        "kind": "TF_PUBLISH",
+        "properties": {
+          "attack": [],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/apps/tiko/base/queue-service.yaml:63-68",
+            "infra/gitops/apps/tiko/base/rabbitmq.yaml:57-60"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "RMQ_CREDS"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "NOTIF"
+        },
+        "kind": "TF_CONSUMED_BY",
+        "properties": {
+          "attack": [],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "backend/notification-service/.../EmailDelivery.java"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "EMAIL_Q"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "ORG_SVC"
+        },
+        "kind": "TF_SIGNED_SERVICE_CALL",
+        "properties": {
+          "attack": [],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/apps/tiko/overlays/prod/patches/organization-prod.yaml:19"
+          ],
+          "first_seen": "2026-12-14T21:00:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "NOTIF"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "LOKI"
+        },
+        "kind": "TF_NO_NETPOL_QUERY_3100",
+        "properties": {
+          "attack": [
+            "T1213"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "infra/gitops/observability/values/loki.yaml:10 (auth_enabled: false)",
+            "infra/gitops/observability/values/loki.yaml:73 (gateway disabled)",
+            "no NetworkPolicy under infra/gitops/observability"
+          ],
+          "first_seen": "2026-12-14T21:32:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "POD_ANY"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "CAP_IDS"
+        },
+        "kind": "TF_READ_ACCESS_LOGS",
+        "properties": {
+          "attack": [
+            "T1552"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "frontend/Dockerfile:16 (nginx-unprivileged, default access_log)",
+            "frontend/src/api-server.ts:101-120 (ids in URL paths)",
+            "infra/gitops/observability/values/alloy.yaml (all pod logs)",
+            "infra/gitops/observability/values/loki.yaml:34 (retention 744h)"
+          ],
+          "first_seen": "2026-12-14T21:32:00+00:00",
+          "intended": false,
+          "likelihood": 0.81,
+          "precondition": "nginx access log reaches stdout (image default, confirm with kubectl logs)",
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "conditional"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "LOKI"
+        }
+      },
+      {
+        "end": {
+          "match_by": "id",
+          "value": "BOOKINGS"
+        },
+        "kind": "TF_CANCEL_VIA_PUBLIC_API",
+        "properties": {
+          "attack": [
+            "T1565"
+          ],
+          "controls": [],
+          "detected": "untested",
+          "evidence": [
+            "backend/ticket-service/.../TicketController.java:54",
+            "backend/appointment-service/.../PublicBookingController.java:62",
+            "public paths /api/public/tickets/** and /api/public/appointments/** (api-gateway)"
+          ],
+          "first_seen": "2026-12-14T21:32:00+00:00",
+          "intended": false,
+          "likelihood": 0.9,
+          "source": "manual/safeops-review-2026-12-14",
+          "status": "static"
+        },
+        "start": {
+          "match_by": "id",
+          "value": "CAP_IDS"
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "id": "INTERNET",
+        "kinds": [
+          "TFExternal",
+          "TFBase",
+          "TFEntryPoint"
+        ],
+        "properties": {
+          "entry_profile": "internet",
+          "entry_weight": 1.0,
+          "name": "Internet (anonymous)",
+          "objectid": "INTERNET"
+        }
+      },
+      {
+        "id": "GIT",
+        "kinds": [
+          "TFExternal",
+          "TFBase",
+          "TFEntryPoint"
+        ],
+        "properties": {
+          "entry_profile": "repo-write",
+          "entry_weight": 0.3,
+          "name": "Repo write access (push / merged PR)",
+          "objectid": "GIT"
+        }
+      },
+      {
+        "id": "POD_ANY",
+        "kinds": [
+          "TFPod",
+          "TFBase",
+          "TFEntryPoint"
+        ],
+        "properties": {
+          "entry_profile": "any-pod",
+          "entry_weight": 0.6,
+          "name": "Any compromised pod (any namespace)",
+          "objectid": "POD_ANY"
+        }
+      },
+      {
+        "id": "RMQ_CREDS",
+        "kinds": [
+          "TFCredential",
+          "TFBase",
+          "TFEntryPoint"
+        ],
+        "properties": {
+          "entry_profile": "insider-credentials",
+          "entry_weight": 0.2,
+          "name": "RabbitMQ user 'tiko' (creds or 1 of 3 pods)",
+          "objectid": "RMQ_CREDS"
+        }
+      },
+      {
+        "id": "ALB",
+        "kinds": [
+          "TFLoadBalancer",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "WAF and path rules on the public ALB",
+          "fix_effort": "S",
+          "name": "ALB tiko-public (internet-facing)",
+          "objectid": "ALB"
+        }
+      },
+      {
+        "id": "KC_MASTER",
+        "kinds": [
+          "TFIdentityProvider",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Run start --optimized; block /admin and /realms/master on the ALB; brute-force protection and MFA on master",
+          "fix_effort": "S",
+          "name": "Keycloak master realm (start-dev, user 'admin')",
+          "objectid": "KC_MASTER"
+        }
+      },
+      {
+        "id": "SIGNUP",
+        "kinds": [
+          "TFService",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Live-mode payments in production; test mode only where the environment says so",
+          "fix_effort": "S",
+          "name": "Public signup + Stripe test checkout",
+          "objectid": "SIGNUP"
+        }
+      },
+      {
+        "id": "ARGO",
+        "kinds": [
+          "TFGitOpsController",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Scoped AppProjects; targetRevision on a protected branch; required review on infra/gitops",
+          "fix_effort": "S",
+          "name": "Argo CD project: default",
+          "objectid": "ARGO"
+        }
+      },
+      {
+        "id": "PRIV_POD",
+        "kinds": [
+          "TFPod",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Pod Security baseline on namespaces that only hold custom resources",
+          "fix_effort": "S",
+          "name": "Privileged pod ns observability (PSA privileged)",
+          "objectid": "PRIV_POD"
+        }
+      },
+      {
+        "id": "NODE",
+        "kinds": [
+          "TFNode",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Dedicated nodes for privileged workloads",
+          "fix_effort": "M",
+          "name": "EKS node (root)",
+          "objectid": "NODE"
+        }
+      },
+      {
+        "id": "TIKO_SECRETS",
+        "kinds": [
+          "TFSecret",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "One Secret per service, mounted as files, holding only that service's keys",
+          "fix_effort": "M",
+          "name": "Secret tiko-secrets (env of every tiko pod)",
+          "objectid": "TIKO_SECRETS"
+        }
+      },
+      {
+        "id": "CTX_KEY",
+        "kinds": [
+          "TFCredential",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Asymmetric gateway signing; services hold only the public key",
+          "fix_effort": "M",
+          "name": "TIKO_CONTEXT_KEY",
+          "objectid": "CTX_KEY"
+        }
+      },
+      {
+        "id": "PLATFORM_CS",
+        "kinds": [
+          "TFCredential",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Remove manage-clients and manage-users from tiko-platform",
+          "fix_effort": "S",
+          "name": "PLATFORM_CLIENT_SECRET (tiko-platform)",
+          "objectid": "PLATFORM_CS"
+        }
+      },
+      {
+        "id": "DB_CREDS",
+        "kinds": [
+          "TFCredential",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Per-service database roles",
+          "fix_effort": "M",
+          "name": "Service DB passwords",
+          "objectid": "DB_CREDS"
+        }
+      },
+      {
+        "id": "ORG_SVC",
+        "kinds": [
+          "TFService",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Accept the e-mail endpoint from notification-service only; restrict recipients",
+          "fix_effort": "M",
+          "name": "organization-service POST /internal/.../emails",
+          "objectid": "ORG_SVC"
+        }
+      },
+      {
+        "id": "RDS",
+        "kinds": [
+          "TFDatabase",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Security groups for pods on 5432; tenant isolation the application login cannot switch",
+          "fix_effort": "M",
+          "name": "RDS PostgreSQL SG: node SG on 5432",
+          "objectid": "RDS"
+        }
+      },
+      {
+        "id": "DBSETUP_SA",
+        "kinds": [
+          "TFServiceAccount",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Delete the Pod Identity association after each setup run",
+          "fix_effort": "S",
+          "name": "SA db-setup/db-setup",
+          "objectid": "DBSETUP_SA"
+        }
+      },
+      {
+        "id": "IAM_DBSETUP",
+        "kinds": [
+          "TFIAMRole",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Scope the setup role to the setup window",
+          "fix_effort": "S",
+          "name": "IAM role tiko-db-setup (Pod Identity)",
+          "objectid": "IAM_DBSETUP"
+        }
+      },
+      {
+        "id": "RDS_MASTER",
+        "kinds": [
+          "TFSecret",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Rotate the master secret after setup",
+          "fix_effort": "S",
+          "name": "RDS master secret",
+          "objectid": "RDS_MASTER"
+        }
+      },
+      {
+        "id": "EMAIL_Q",
+        "kinds": [
+          "TFQueue",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "One broker user per service with queue-level permissions",
+          "fix_effort": "M",
+          "name": "RabbitMQ queue email notices",
+          "objectid": "EMAIL_Q"
+        }
+      },
+      {
+        "id": "NOTIF",
+        "kinds": [
+          "TFPod",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Check the producer of e-mail requests",
+          "fix_effort": "M",
+          "name": "notification-service EmailDelivery",
+          "objectid": "NOTIF"
+        }
+      },
+      {
+        "id": "LOKI",
+        "kinds": [
+          "TFLogStore",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Auth on Loki (gateway) and a NetworkPolicy limiting port 3100 to Alloy and Grafana",
+          "fix_effort": "M",
+          "name": "Loki (auth_enabled false, no NetworkPolicy in observability)",
+          "objectid": "LOKI"
+        }
+      },
+      {
+        "id": "CAP_IDS",
+        "kinds": [
+          "TFCredential",
+          "TFBase"
+        ],
+        "properties": {
+          "fix": "Mask capability ids in the nginx log_format; keep capabilities out of URL paths",
+          "fix_effort": "S",
+          "name": "Ticket ids and booking tokens in nginx access logs (31-day retention)",
+          "objectid": "CAP_IDS"
+        }
+      },
+      {
+        "id": "KC_TIKO",
+        "kinds": [
+          "TFCrownJewel",
+          "TFBase",
+          "TFCrownJewel"
+        ],
+        "properties": {
+          "jewel_value": "high",
+          "name": "IdP takeover realm tiko (every tenant)",
+          "objectid": "KC_TIKO",
+          "owner": "platform-identity"
+        }
+      },
+      {
+        "id": "TENANT_DATA",
+        "kinds": [
+          "TFCrownJewel",
+          "TFBase",
+          "TFCrownJewel"
+        ],
+        "properties": {
+          "jewel_value": "high",
+          "name": "All tenant data (4 databases)",
+          "objectid": "TENANT_DATA",
+          "owner": "platform-data"
+        }
+      },
+      {
+        "id": "SES",
+        "kinds": [
+          "TFCrownJewel",
+          "TFBase",
+          "TFCrownJewel"
+        ],
+        "properties": {
+          "jewel_value": "medium",
+          "name": "Phishing via SES as any organization",
+          "objectid": "SES",
+          "owner": "platform-notifications"
+        }
+      },
+      {
+        "id": "ORG_ADMIN",
+        "kinds": [
+          "TFCrownJewel",
+          "TFBase",
+          "TFCrownJewel"
+        ],
+        "properties": {
+          "jewel_value": "low",
+          "name": "ORG_ADMIN of own org (paid plan, free)",
+          "objectid": "ORG_ADMIN",
+          "owner": "billing"
+        }
+      },
+      {
+        "id": "BOOKINGS",
+        "kinds": [
+          "TFCrownJewel",
+          "TFBase",
+          "TFCrownJewel"
+        ],
+        "properties": {
+          "jewel_value": "medium",
+          "name": "Citizens' tickets and appointments (all tenants)",
+          "objectid": "BOOKINGS",
+          "owner": "platform-queue"
+        }
+      }
+    ]
+  },
+  "metadata": {
+    "source_kind": "TFBase"
+  }
+}

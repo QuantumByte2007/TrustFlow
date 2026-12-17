@@ -70,8 +70,8 @@ classDiagram
     SnapshotMerger --> EdgeStatusPolicy
 ```
 
-`EdgeStatusPolicy` is the single place for the status rule. Today merge and validation each have their own,
-and they disagree (open question Q1).
+`EdgeStatusPolicy` is the single place for the status rule (today `src/trustflow/graph/rules.py`). Decided
+2026-12-17: the most recent exercised result wins; within one run, one holding technique validates the edge.
 
 ## Edge status
 

@@ -9,14 +9,15 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from trustflow.graph.rules import merge_takes_other
 from trustflow.schemas.graph import GraphSnapshot
 
-_RANK = {"conditional": 0, "static": 1, "validated": 2}
 
 
 def merge(snapshots: list[GraphSnapshot], name: str) -> GraphSnapshot:
     nodes: dict[str, dict] = {}
     edges: dict[tuple, dict] = {}
+    seen_at: dict[tuple, datetime] = {}  # time of the snapshot each edge's status came from
     for s in snapshots:
         for n in s.nodes:
             d = n.model_dump(by_alias=True)
@@ -31,15 +32,15 @@ def merge(snapshots: list[GraphSnapshot], name: str) -> GraphSnapshot:
             cur = edges.get(key)
             if cur is None:
                 edges[key] = d
+                seen_at[key] = s.taken_at
                 continue
             cur["evidence"] = list(dict.fromkeys(cur["evidence"] + d["evidence"]))
             cur["controls"] = list(dict.fromkeys(cur["controls"] + d["controls"]))
             cur["attack"] = list(dict.fromkeys(cur["attack"] + d["attack"]))
-            if "refuted" in (cur["status"], d["status"]):
-                cur["status"] = "refuted"
-            elif _RANK[d["status"]] > _RANK[cur["status"]]:
+            if merge_takes_other(cur["status"], seen_at[key], d["status"], s.taken_at):
                 cur.update(status=d["status"], precondition=d.get("precondition"),
                            preconditionLikelihood=d.get("preconditionLikelihood"))
+                seen_at[key] = s.taken_at
             cur["firstSeen"] = min(cur["firstSeen"], d["firstSeen"])
     # entry and jewel on the same node would be invalid: keep the jewel (a declaration outranks a guess)
     for d in nodes.values():

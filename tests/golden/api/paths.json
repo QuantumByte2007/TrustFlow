@@ -1,0 +1,845 @@
+[
+  {
+    "hops": [
+      {
+        "attack": [],
+        "evidence": [
+          "backend/organization-service/.../signup/SignupController.java:59"
+        ],
+        "from": "INTERNET",
+        "kind": "SIGNUP",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "SIGNUP"
+      },
+      {
+        "attack": [],
+        "evidence": [
+          "backend/organization-service/.../billing/provider/StripePaymentProvider.java:34",
+          "infra/gitops/apps/tiko/overlays/prod/configmap-prod.yaml:47"
+        ],
+        "from": "SIGNUP",
+        "kind": "TEST_CARD_PAY",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "ORG_ADMIN"
+      }
+    ],
+    "labels": [
+      "F1"
+    ],
+    "likelihood": 0.81,
+    "names": [
+      "Internet (anonymous)",
+      "Public signup + Stripe test checkout",
+      "ORG_ADMIN of own org (paid plan, free)"
+    ],
+    "nodes": [
+      "INTERNET",
+      "SIGNUP",
+      "ORG_ADMIN"
+    ],
+    "tier": "Act",
+    "validated": false
+  },
+  {
+    "hops": [
+      {
+        "attack": [
+          "T1213"
+        ],
+        "evidence": [
+          "infra/gitops/observability/values/loki.yaml:10 (auth_enabled: false)",
+          "infra/gitops/observability/values/loki.yaml:73 (gateway disabled)",
+          "no NetworkPolicy under infra/gitops/observability"
+        ],
+        "from": "POD_ANY",
+        "kind": "NO_NETPOL QUERY 3100",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "LOKI"
+      },
+      {
+        "attack": [
+          "T1552"
+        ],
+        "evidence": [
+          "frontend/Dockerfile:16 (nginx-unprivileged, default access_log)",
+          "frontend/src/api-server.ts:101-120 (ids in URL paths)",
+          "infra/gitops/observability/values/alloy.yaml (all pod logs)",
+          "infra/gitops/observability/values/loki.yaml:34 (retention 744h)"
+        ],
+        "from": "LOKI",
+        "kind": "READ_ACCESS_LOGS",
+        "p": 0.81,
+        "precondition": "nginx access log reaches stdout (image default, confirm with kubectl logs)",
+        "status": "conditional",
+        "to": "CAP_IDS"
+      },
+      {
+        "attack": [
+          "T1565"
+        ],
+        "evidence": [
+          "backend/ticket-service/.../TicketController.java:54",
+          "backend/appointment-service/.../PublicBookingController.java:62",
+          "public paths /api/public/tickets/** and /api/public/appointments/** (api-gateway)"
+        ],
+        "from": "CAP_IDS",
+        "kind": "CANCEL_VIA_PUBLIC_API",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "BOOKINGS"
+      }
+    ],
+    "labels": [
+      "G"
+    ],
+    "likelihood": 0.6561,
+    "names": [
+      "Any compromised pod (any namespace)",
+      "Loki (auth_enabled false, no NetworkPolicy in observability)",
+      "Ticket ids and booking tokens in nginx access logs (31-day retention)",
+      "Citizens' tickets and appointments (all tenants)"
+    ],
+    "nodes": [
+      "POD_ANY",
+      "LOKI",
+      "CAP_IDS",
+      "BOOKINGS"
+    ],
+    "tier": "Attend",
+    "validated": false
+  },
+  {
+    "hops": [
+      {
+        "attack": [],
+        "evidence": [
+          "infra/gitops/apps/tiko/base/queue-service.yaml:63-68",
+          "infra/gitops/apps/tiko/base/rabbitmq.yaml:57-60"
+        ],
+        "from": "RMQ_CREDS",
+        "kind": "PUBLISH",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "EMAIL_Q"
+      },
+      {
+        "attack": [],
+        "evidence": [
+          "backend/notification-service/.../EmailDelivery.java"
+        ],
+        "from": "EMAIL_Q",
+        "kind": "CONSUMED_BY",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "NOTIF"
+      },
+      {
+        "attack": [],
+        "evidence": [
+          "infra/gitops/apps/tiko/overlays/prod/patches/organization-prod.yaml:19"
+        ],
+        "from": "NOTIF",
+        "kind": "SIGNED_SERVICE_CALL",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "ORG_SVC"
+      },
+      {
+        "attack": [
+          "T1566"
+        ],
+        "evidence": [
+          "backend/organization-service/.../internal/InternalEmailController.java:33-63"
+        ],
+        "from": "ORG_SVC",
+        "kind": "SEND_MAIL any recipient",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "SES"
+      }
+    ],
+    "labels": [
+      "E"
+    ],
+    "likelihood": 0.6561,
+    "names": [
+      "RabbitMQ user 'tiko' (creds or 1 of 3 pods)",
+      "RabbitMQ queue email notices",
+      "notification-service EmailDelivery",
+      "organization-service POST /internal/.../emails",
+      "Phishing via SES as any organization"
+    ],
+    "nodes": [
+      "RMQ_CREDS",
+      "EMAIL_Q",
+      "NOTIF",
+      "ORG_SVC",
+      "SES"
+    ],
+    "tier": "Attend",
+    "validated": false
+  },
+  {
+    "hops": [
+      {
+        "attack": [
+          "T1195.002"
+        ],
+        "evidence": [
+          "infra/gitops/observability/argocd/*.yaml",
+          "infra/gitops/security/falco/argocd/*.yaml"
+        ],
+        "from": "GIT",
+        "kind": "AUTO_SYNC HEAD",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "ARGO"
+      },
+      {
+        "attack": [
+          "T1610"
+        ],
+        "evidence": [
+          "infra/gitops/observability/argocd/observability-config.yaml:18",
+          "infra/gitops/observability/argocd/alloy.yaml:41"
+        ],
+        "from": "ARGO",
+        "kind": "CREATE_POD",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "PRIV_POD"
+      },
+      {
+        "attack": [
+          "T1611"
+        ],
+        "evidence": [
+          "Pod Security Admission enforce=privileged"
+        ],
+        "from": "PRIV_POD",
+        "kind": "CE_PRIV_MOUNT / CE_NSENTER",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "NODE"
+      },
+      {
+        "attack": [
+          "T1552.007"
+        ],
+        "evidence": [
+          "infra/gitops/apps/tiko/base/appointment-service.yaml:57-76",
+          "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24"
+        ],
+        "from": "NODE",
+        "kind": "READ_POD_ENV",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "TIKO_SECRETS"
+      },
+      {
+        "attack": [
+          "T1552"
+        ],
+        "evidence": [
+          "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24",
+          "k8s/secret.yaml"
+        ],
+        "from": "TIKO_SECRETS",
+        "kind": "CONTAINS",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "PLATFORM_CS"
+      },
+      {
+        "attack": [
+          "T1098"
+        ],
+        "evidence": [
+          "infra/gitops/apps/tiko/base/keycloak/scripts/keycloak-bootstrap.sh:204-206"
+        ],
+        "from": "PLATFORM_CS",
+        "kind": "MANAGE_USERS + MANAGE_CLIENTS",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "KC_TIKO"
+      }
+    ],
+    "labels": [
+      "B"
+    ],
+    "likelihood": 0.5314,
+    "names": [
+      "Repo write access (push / merged PR)",
+      "Argo CD project: default",
+      "Privileged pod ns observability (PSA privileged)",
+      "EKS node (root)",
+      "Secret tiko-secrets (env of every tiko pod)",
+      "PLATFORM_CLIENT_SECRET (tiko-platform)",
+      "IdP takeover realm tiko (every tenant)"
+    ],
+    "nodes": [
+      "GIT",
+      "ARGO",
+      "PRIV_POD",
+      "NODE",
+      "TIKO_SECRETS",
+      "PLATFORM_CS",
+      "KC_TIKO"
+    ],
+    "tier": "Attend",
+    "validated": false
+  },
+  {
+    "hops": [
+      {
+        "attack": [
+          "T1195.002"
+        ],
+        "evidence": [
+          "infra/gitops/observability/argocd/*.yaml",
+          "infra/gitops/security/falco/argocd/*.yaml"
+        ],
+        "from": "GIT",
+        "kind": "AUTO_SYNC HEAD",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "ARGO"
+      },
+      {
+        "attack": [
+          "T1610"
+        ],
+        "evidence": [
+          "infra/gitops/observability/argocd/observability-config.yaml:18",
+          "infra/gitops/observability/argocd/alloy.yaml:41"
+        ],
+        "from": "ARGO",
+        "kind": "CREATE_POD",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "PRIV_POD"
+      },
+      {
+        "attack": [
+          "T1611"
+        ],
+        "evidence": [
+          "Pod Security Admission enforce=privileged"
+        ],
+        "from": "PRIV_POD",
+        "kind": "CE_PRIV_MOUNT / CE_NSENTER",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "NODE"
+      },
+      {
+        "attack": [
+          "T1552.007"
+        ],
+        "evidence": [
+          "infra/gitops/apps/tiko/base/appointment-service.yaml:57-76",
+          "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24"
+        ],
+        "from": "NODE",
+        "kind": "READ_POD_ENV",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "TIKO_SECRETS"
+      },
+      {
+        "attack": [
+          "T1552"
+        ],
+        "evidence": [
+          "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24",
+          "k8s/secret.yaml"
+        ],
+        "from": "TIKO_SECRETS",
+        "kind": "CONTAINS",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "CTX_KEY"
+      },
+      {
+        "attack": [
+          "T1550"
+        ],
+        "evidence": [
+          "backend/tiko-context/.../ContextSigner.java:41"
+        ],
+        "from": "CTX_KEY",
+        "kind": "FORGE_SERVICE_CTX",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "ORG_SVC"
+      },
+      {
+        "attack": [
+          "T1566"
+        ],
+        "evidence": [
+          "backend/organization-service/.../internal/InternalEmailController.java:33-63"
+        ],
+        "from": "ORG_SVC",
+        "kind": "SEND_MAIL any recipient",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "SES"
+      }
+    ],
+    "labels": [
+      "B"
+    ],
+    "likelihood": 0.4783,
+    "names": [
+      "Repo write access (push / merged PR)",
+      "Argo CD project: default",
+      "Privileged pod ns observability (PSA privileged)",
+      "EKS node (root)",
+      "Secret tiko-secrets (env of every tiko pod)",
+      "TIKO_CONTEXT_KEY",
+      "organization-service POST /internal/.../emails",
+      "Phishing via SES as any organization"
+    ],
+    "nodes": [
+      "GIT",
+      "ARGO",
+      "PRIV_POD",
+      "NODE",
+      "TIKO_SECRETS",
+      "CTX_KEY",
+      "ORG_SVC",
+      "SES"
+    ],
+    "tier": "Attend",
+    "validated": false
+  },
+  {
+    "hops": [
+      {
+        "attack": [],
+        "evidence": [
+          "infra/terraform/data/main.tf:55-64"
+        ],
+        "from": "POD_ANY",
+        "kind": "SG_ALLOWS 5432",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "RDS"
+      },
+      {
+        "attack": [
+          "T1213"
+        ],
+        "evidence": [
+          "backend/tiko-context/.../TenantDataSource.java:27-28"
+        ],
+        "from": "RDS",
+        "kind": "SET tiko.org_id (RLS by GUC)",
+        "p": 0.45,
+        "precondition": "a database login (given on paths B and D, missing on path C)",
+        "status": "conditional",
+        "to": "TENANT_DATA"
+      }
+    ],
+    "labels": [
+      "C"
+    ],
+    "likelihood": 0.405,
+    "names": [
+      "Any compromised pod (any namespace)",
+      "RDS PostgreSQL SG: node SG on 5432",
+      "All tenant data (4 databases)"
+    ],
+    "nodes": [
+      "POD_ANY",
+      "RDS",
+      "TENANT_DATA"
+    ],
+    "tier": "Attend",
+    "validated": false
+  },
+  {
+    "hops": [
+      {
+        "attack": [
+          "T1195.002"
+        ],
+        "evidence": [
+          "infra/gitops/observability/argocd/*.yaml",
+          "infra/gitops/security/falco/argocd/*.yaml"
+        ],
+        "from": "GIT",
+        "kind": "AUTO_SYNC HEAD",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "ARGO"
+      },
+      {
+        "attack": [
+          "T1610"
+        ],
+        "evidence": [
+          "infra/gitops/observability/argocd/*.yaml (project: default)"
+        ],
+        "from": "ARGO",
+        "kind": "CREATE_POD_AS_SA",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "DBSETUP_SA"
+      },
+      {
+        "attack": [
+          "T1078.004"
+        ],
+        "evidence": [
+          "infra/terraform/data/setup-job.tf:72-79"
+        ],
+        "from": "DBSETUP_SA",
+        "kind": "POD_IDENTITY",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "IAM_DBSETUP"
+      },
+      {
+        "attack": [
+          "T1555.006"
+        ],
+        "evidence": [
+          "infra/terraform/data/setup-job.tf:32-39"
+        ],
+        "from": "IAM_DBSETUP",
+        "kind": "GET_SECRET_VALUE",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "RDS_MASTER"
+      },
+      {
+        "attack": [
+          "T1078"
+        ],
+        "evidence": [
+          "infra/terraform/data/main.tf:55-64 (master login, RDS reachable from the node security group)",
+          "infra/gitops/platform/db-setup/scripts/create-databases.sh:27 (each service role granted to the master WITH INHERIT TRUE, SET TRUE)"
+        ],
+        "from": "RDS_MASTER",
+        "kind": "AUTH_AS_MASTER",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "RDS"
+      },
+      {
+        "attack": [
+          "T1213"
+        ],
+        "evidence": [
+          "backend/tiko-context/.../TenantDataSource.java:27-28"
+        ],
+        "from": "RDS",
+        "kind": "SET tiko.org_id (RLS by GUC)",
+        "p": 0.45,
+        "precondition": "a database login (given on paths B and D, missing on path C)",
+        "status": "conditional",
+        "to": "TENANT_DATA"
+      }
+    ],
+    "labels": [
+      "D"
+    ],
+    "likelihood": 0.2657,
+    "names": [
+      "Repo write access (push / merged PR)",
+      "Argo CD project: default",
+      "SA db-setup/db-setup",
+      "IAM role tiko-db-setup (Pod Identity)",
+      "RDS master secret",
+      "RDS PostgreSQL SG: node SG on 5432",
+      "All tenant data (4 databases)"
+    ],
+    "nodes": [
+      "GIT",
+      "ARGO",
+      "DBSETUP_SA",
+      "IAM_DBSETUP",
+      "RDS_MASTER",
+      "RDS",
+      "TENANT_DATA"
+    ],
+    "tier": "Attend",
+    "validated": false
+  },
+  {
+    "hops": [
+      {
+        "attack": [
+          "T1195.002"
+        ],
+        "evidence": [
+          "infra/gitops/observability/argocd/*.yaml",
+          "infra/gitops/security/falco/argocd/*.yaml"
+        ],
+        "from": "GIT",
+        "kind": "AUTO_SYNC HEAD",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "ARGO"
+      },
+      {
+        "attack": [
+          "T1610"
+        ],
+        "evidence": [
+          "infra/gitops/observability/argocd/observability-config.yaml:18",
+          "infra/gitops/observability/argocd/alloy.yaml:41"
+        ],
+        "from": "ARGO",
+        "kind": "CREATE_POD",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "PRIV_POD"
+      },
+      {
+        "attack": [
+          "T1611"
+        ],
+        "evidence": [
+          "Pod Security Admission enforce=privileged"
+        ],
+        "from": "PRIV_POD",
+        "kind": "CE_PRIV_MOUNT / CE_NSENTER",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "NODE"
+      },
+      {
+        "attack": [
+          "T1552.007"
+        ],
+        "evidence": [
+          "infra/gitops/apps/tiko/base/appointment-service.yaml:57-76",
+          "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24"
+        ],
+        "from": "NODE",
+        "kind": "READ_POD_ENV",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "TIKO_SECRETS"
+      },
+      {
+        "attack": [
+          "T1552"
+        ],
+        "evidence": [
+          "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24",
+          "k8s/secret.yaml"
+        ],
+        "from": "TIKO_SECRETS",
+        "kind": "CONTAINS",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "DB_CREDS"
+      },
+      {
+        "attack": [
+          "T1078"
+        ],
+        "evidence": [
+          "infra/terraform/data/main.tf:55-64"
+        ],
+        "from": "DB_CREDS",
+        "kind": "AUTH_AS_SERVICE",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "RDS"
+      },
+      {
+        "attack": [
+          "T1213"
+        ],
+        "evidence": [
+          "backend/tiko-context/.../TenantDataSource.java:27-28"
+        ],
+        "from": "RDS",
+        "kind": "SET tiko.org_id (RLS by GUC)",
+        "p": 0.45,
+        "precondition": "a database login (given on paths B and D, missing on path C)",
+        "status": "conditional",
+        "to": "TENANT_DATA"
+      }
+    ],
+    "labels": [
+      "B"
+    ],
+    "likelihood": 0.2391,
+    "names": [
+      "Repo write access (push / merged PR)",
+      "Argo CD project: default",
+      "Privileged pod ns observability (PSA privileged)",
+      "EKS node (root)",
+      "Secret tiko-secrets (env of every tiko pod)",
+      "Service DB passwords",
+      "RDS PostgreSQL SG: node SG on 5432",
+      "All tenant data (4 databases)"
+    ],
+    "nodes": [
+      "GIT",
+      "ARGO",
+      "PRIV_POD",
+      "NODE",
+      "TIKO_SECRETS",
+      "DB_CREDS",
+      "RDS",
+      "TENANT_DATA"
+    ],
+    "tier": "Attend",
+    "validated": false
+  },
+  {
+    "hops": [
+      {
+        "attack": [],
+        "evidence": [
+          "infra/gitops/apps/tiko/overlays/prod/network-policies-aws.yaml:21-37",
+          "infra/terraform/network/main.tf:19-23"
+        ],
+        "from": "POD_ANY",
+        "kind": "NETPOL_ALLOWS 10.0.0.0/16",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "KC_MASTER"
+      },
+      {
+        "attack": [
+          "T1110"
+        ],
+        "evidence": [
+          "k8s/secret.yaml:24",
+          "infra/gitops/apps/tiko/base/keycloak/scripts/keycloak-bootstrap.sh:119"
+        ],
+        "from": "KC_MASTER",
+        "kind": "PASSWORD_GUESS \u2192 REALM_ADMIN",
+        "p": 0.216,
+        "precondition": "guessable password for the master admin",
+        "status": "conditional",
+        "to": "KC_TIKO"
+      }
+    ],
+    "labels": [
+      "C"
+    ],
+    "likelihood": 0.1944,
+    "names": [
+      "Any compromised pod (any namespace)",
+      "Keycloak master realm (start-dev, user 'admin')",
+      "IdP takeover realm tiko (every tenant)"
+    ],
+    "nodes": [
+      "POD_ANY",
+      "KC_MASTER",
+      "KC_TIKO"
+    ],
+    "tier": "Track",
+    "validated": false
+  },
+  {
+    "hops": [
+      {
+        "attack": [
+          "T1190"
+        ],
+        "evidence": [
+          "infra/gitops/apps/tiko/overlays/prod/ingress-alb.yaml:6"
+        ],
+        "from": "INTERNET",
+        "kind": "EXPOSED",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "ALB"
+      },
+      {
+        "attack": [],
+        "evidence": [
+          "infra/gitops/apps/tiko/overlays/prod/ingress-alb.yaml:33-42",
+          "infra/gitops/apps/tiko/base/keycloak/keycloak.yaml:76"
+        ],
+        "from": "ALB",
+        "kind": "ROUTES /admin",
+        "p": 0.9,
+        "precondition": null,
+        "status": "static",
+        "to": "KC_MASTER"
+      },
+      {
+        "attack": [
+          "T1110"
+        ],
+        "evidence": [
+          "k8s/secret.yaml:24",
+          "infra/gitops/apps/tiko/base/keycloak/scripts/keycloak-bootstrap.sh:119"
+        ],
+        "from": "KC_MASTER",
+        "kind": "PASSWORD_GUESS \u2192 REALM_ADMIN",
+        "p": 0.216,
+        "precondition": "guessable password for the master admin",
+        "status": "conditional",
+        "to": "KC_TIKO"
+      }
+    ],
+    "labels": [
+      "A"
+    ],
+    "likelihood": 0.175,
+    "names": [
+      "Internet (anonymous)",
+      "ALB tiko-public (internet-facing)",
+      "Keycloak master realm (start-dev, user 'admin')",
+      "IdP takeover realm tiko (every tenant)"
+    ],
+    "nodes": [
+      "INTERNET",
+      "ALB",
+      "KC_MASTER",
+      "KC_TIKO"
+    ],
+    "tier": "Track",
+    "validated": false
+  }
+]

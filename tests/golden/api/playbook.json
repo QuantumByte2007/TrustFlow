@@ -1,0 +1,416 @@
+{
+  "checks": [
+    {
+      "edges": [
+        "e02",
+        "e06",
+        "e08",
+        "e09",
+        "e12",
+        "e13",
+        "e14",
+        "e21"
+      ],
+      "id": "preflight",
+      "mode": "read",
+      "paths": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "results": [
+        {
+          "edges": [
+            "e02"
+          ],
+          "label": "A-2 Keycloak start-dev",
+          "strength": "supporting"
+        },
+        {
+          "edges": [
+            "e08"
+          ],
+          "label": "B-1 Argo default project",
+          "strength": "supporting"
+        },
+        {
+          "edges": [
+            "e09"
+          ],
+          "label": "B-2 PSA privileged namespaces",
+          "strength": "supporting"
+        },
+        {
+          "edges": [
+            "e12",
+            "e13",
+            "e14"
+          ],
+          "label": "B-4 single Secret bundle",
+          "strength": "supporting"
+        },
+        {
+          "edges": [
+            "e06"
+          ],
+          "label": "C-1 NetworkPolicy CIDR contains pod IPs",
+          "strength": "supporting"
+        },
+        {
+          "edges": [
+            "e21"
+          ],
+          "label": "D-2 db-setup Pod Identity persists",
+          "strength": "supporting"
+        }
+      ],
+      "technique": "trustflow.check.config-read",
+      "title": "Configuration facts the paths depend on"
+    },
+    {
+      "edges": [
+        "e04",
+        "e05"
+      ],
+      "id": "F1",
+      "mode": "live",
+      "paths": [
+        "F1"
+      ],
+      "results": [
+        {
+          "edges": [
+            "e04"
+          ],
+          "label": "F1 signup",
+          "strength": "exercised"
+        },
+        {
+          "edges": [
+            "e04"
+          ],
+          "label": "F1 verify",
+          "strength": "supporting"
+        },
+        {
+          "edges": [
+            "e04",
+            "e05"
+          ],
+          "label": "F1 free paid plan",
+          "strength": "exercised"
+        }
+      ],
+      "technique": "app.payment.test-mode-checkout",
+      "title": "Free ORG_ADMIN on a paid plan"
+    },
+    {
+      "edges": [
+        "e01",
+        "e02",
+        "e03"
+      ],
+      "id": "A",
+      "mode": "live",
+      "paths": [
+        "A",
+        "C"
+      ],
+      "results": [
+        {
+          "edges": [
+            "e01",
+            "e02"
+          ],
+          "label": "A-1 master console public",
+          "strength": "exercised"
+        },
+        {
+          "edges": [
+            "e03"
+          ],
+          "label": "A-3 no lockout on master",
+          "strength": "supporting"
+        }
+      ],
+      "technique": "identity.keycloak.master-console",
+      "title": "Keycloak master realm from the Internet"
+    },
+    {
+      "edges": [
+        "e16"
+      ],
+      "id": "B5a",
+      "mode": "live",
+      "paths": [
+        "B"
+      ],
+      "results": [
+        {
+          "edges": [
+            "e16"
+          ],
+          "label": "B-5a manage-clients granted",
+          "strength": "supporting"
+        },
+        {
+          "edges": [
+            "e16"
+          ],
+          "label": "B-5a reset any user's password",
+          "strength": "exercised"
+        },
+        {
+          "edges": [
+            "e16"
+          ],
+          "label": "B-5a add redirect URI to frontend",
+          "strength": "exercised"
+        }
+      ],
+      "technique": "identity.keycloak.client-privileges",
+      "title": "What PLATFORM_CLIENT_SECRET can do in realm tiko"
+    },
+    {
+      "edges": [
+        "e15",
+        "e19"
+      ],
+      "id": "B5b",
+      "mode": "live",
+      "paths": [
+        "B",
+        "E"
+      ],
+      "results": [
+        {
+          "edges": [
+            "e15",
+            "e19"
+          ],
+          "label": "B-5b forged SERVICE context",
+          "strength": "exercised"
+        }
+      ],
+      "technique": "app.context.forged-service-context",
+      "title": "Forged SERVICE context sends mail as any organization"
+    },
+    {
+      "edges": [
+        "e06",
+        "e07"
+      ],
+      "id": "C",
+      "mode": "live",
+      "paths": [
+        "C"
+      ],
+      "results": [
+        {
+          "edges": [
+            "e06"
+          ],
+          "label": "C-1 Keycloak reachable from any namespace",
+          "strength": "exercised"
+        },
+        {
+          "edges": [
+            "e07"
+          ],
+          "label": "C-3 RDS reachable from any namespace",
+          "strength": "exercised"
+        }
+      ],
+      "technique": "network.pod-reach",
+      "title": "Keycloak and RDS reachable from any pod"
+    },
+    {
+      "edges": [
+        "e09",
+        "e10",
+        "e11",
+        "e12",
+        "e13",
+        "e14"
+      ],
+      "id": "B",
+      "mode": "live",
+      "paths": [
+        "B"
+      ],
+      "results": [
+        {
+          "edges": [
+            "e09"
+          ],
+          "label": "B-1 Argo controller is cluster-admin-equivalent",
+          "strength": "supporting"
+        },
+        {
+          "edges": [
+            "e09"
+          ],
+          "label": "B-2 privileged pod admitted in observability",
+          "strength": "exercised"
+        },
+        {
+          "edges": [
+            "e10"
+          ],
+          "label": "B-3 container escape to node",
+          "strength": "exercised"
+        },
+        {
+          "edges": [
+            "e11",
+            "e12",
+            "e13",
+            "e14"
+          ],
+          "label": "B-4 node root reads tiko keys",
+          "strength": "exercised"
+        }
+      ],
+      "technique": "k8s.privilege-escalation.privileged-pod",
+      "title": "Argo CD to privileged pod to node to tiko keys"
+    },
+    {
+      "edges": [
+        "e20",
+        "e21",
+        "e22",
+        "e23"
+      ],
+      "id": "D",
+      "mode": "live",
+      "paths": [
+        "D"
+      ],
+      "results": [
+        {
+          "edges": [
+            "e20"
+          ],
+          "label": "D-2 SA db-setup exists",
+          "strength": "supporting"
+        },
+        {
+          "edges": [
+            "e20",
+            "e21",
+            "e22"
+          ],
+          "label": "D-3 RDS master secret from a new pod",
+          "strength": "exercised"
+        },
+        {
+          "edges": [
+            "e23"
+          ],
+          "label": "D-4 master login -> all service databases",
+          "strength": "exercised"
+        }
+      ],
+      "technique": "trustflow.edge.pod-identity-read",
+      "title": "db-setup identity to RDS master to every service database"
+    },
+    {
+      "edges": [
+        "e19",
+        "e24",
+        "e25",
+        "e26"
+      ],
+      "id": "E",
+      "mode": "live",
+      "paths": [
+        "B",
+        "E"
+      ],
+      "results": [
+        {
+          "edges": [
+            "e24"
+          ],
+          "label": "E-2 publish to e-mail queue",
+          "strength": "exercised"
+        },
+        {
+          "edges": [
+            "e25",
+            "e26",
+            "e19"
+          ],
+          "label": "E-3 mail sent as the organization",
+          "strength": "exercised"
+        }
+      ],
+      "technique": "app.broker.publish-email",
+      "title": "Shared broker user sends mail as any organization"
+    },
+    {
+      "edges": [
+        "e17",
+        "e18"
+      ],
+      "id": "RLS",
+      "mode": "read",
+      "paths": [
+        "B",
+        "C",
+        "D"
+      ],
+      "results": [
+        {
+          "edges": [
+            "e17",
+            "e18"
+          ],
+          "label": "B-5c RLS by session setting",
+          "strength": "exercised"
+        }
+      ],
+      "technique": "db.rls.session-setting",
+      "title": "Row-level security trusts settable session values"
+    },
+    {
+      "edges": [
+        "e27",
+        "e28",
+        "e29"
+      ],
+      "id": "G",
+      "mode": "live",
+      "paths": [
+        "G"
+      ],
+      "results": [
+        {
+          "edges": [
+            "e27"
+          ],
+          "label": "G-1 any pod -> Loki without credentials",
+          "strength": "exercised"
+        },
+        {
+          "edges": [
+            "e28"
+          ],
+          "label": "G-2 Loki -> ids in logs",
+          "strength": "exercised"
+        },
+        {
+          "edges": [
+            "e29"
+          ],
+          "label": "G-3 id is the only proof",
+          "strength": "exercised"
+        }
+      ],
+      "technique": "logs.loki.capability-ids",
+      "title": "Any pod to Loki to cancel tickets and bookings"
+    }
+  ],
+  "name": "safeops-poc"
+}

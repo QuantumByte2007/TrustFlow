@@ -1,0 +1,151 @@
+{
+  "flows": [
+    {
+      "flow": 1,
+      "from": "INTERNET",
+      "tier": null,
+      "to": "SIGNUP"
+    },
+    {
+      "flow": 1,
+      "from": "SIGNUP",
+      "tier": "Act",
+      "to": "ORG_ADMIN"
+    },
+    {
+      "flow": 1,
+      "from": "POD_ANY",
+      "tier": null,
+      "to": "LOKI"
+    },
+    {
+      "flow": 1,
+      "from": "LOKI",
+      "tier": "Attend",
+      "to": "BOOKINGS"
+    },
+    {
+      "flow": 1,
+      "from": "RMQ_CREDS",
+      "tier": null,
+      "to": "ORG_SVC"
+    },
+    {
+      "flow": 1,
+      "from": "ORG_SVC",
+      "tier": "Attend",
+      "to": "SES"
+    },
+    {
+      "flow": 4,
+      "from": "GIT",
+      "tier": null,
+      "to": "ARGO"
+    },
+    {
+      "flow": 1,
+      "from": "ARGO",
+      "tier": "Attend",
+      "to": "KC_TIKO"
+    },
+    {
+      "flow": 1,
+      "from": "ARGO",
+      "tier": "Attend",
+      "to": "SES"
+    },
+    {
+      "flow": 1,
+      "from": "POD_ANY",
+      "tier": null,
+      "to": "RDS"
+    },
+    {
+      "flow": 1,
+      "from": "RDS",
+      "tier": "Attend",
+      "to": "TENANT_DATA"
+    },
+    {
+      "flow": 2,
+      "from": "ARGO",
+      "tier": "Attend",
+      "to": "TENANT_DATA"
+    },
+    {
+      "flow": 1,
+      "from": "POD_ANY",
+      "tier": null,
+      "to": "KC_MASTER"
+    },
+    {
+      "flow": 2,
+      "from": "KC_MASTER",
+      "tier": "Track",
+      "to": "KC_TIKO"
+    },
+    {
+      "flow": 1,
+      "from": "INTERNET",
+      "tier": null,
+      "to": "KC_MASTER"
+    }
+  ],
+  "names": {
+    "ALB": "ALB tiko-public (internet-facing)",
+    "ARGO": "Argo CD project: default",
+    "BOOKINGS": "Citizens' tickets and appointments (all tenants)",
+    "CAP_IDS": "Ticket ids and booking tokens in nginx access logs (31-day retention)",
+    "CTX_KEY": "TIKO_CONTEXT_KEY",
+    "DBSETUP_SA": "SA db-setup/db-setup",
+    "DB_CREDS": "Service DB passwords",
+    "EMAIL_Q": "RabbitMQ queue email notices",
+    "GIT": "Repo write access (push / merged PR)",
+    "IAM_DBSETUP": "IAM role tiko-db-setup (Pod Identity)",
+    "INTERNET": "Internet (anonymous)",
+    "KC_MASTER": "Keycloak master realm (start-dev, user 'admin')",
+    "KC_TIKO": "IdP takeover realm tiko (every tenant)",
+    "LOKI": "Loki (auth_enabled false, no NetworkPolicy in observability)",
+    "NODE": "EKS node (root)",
+    "NOTIF": "notification-service EmailDelivery",
+    "ORG_ADMIN": "ORG_ADMIN of own org (paid plan, free)",
+    "ORG_SVC": "organization-service POST /internal/.../emails",
+    "PLATFORM_CS": "PLATFORM_CLIENT_SECRET (tiko-platform)",
+    "POD_ANY": "Any compromised pod (any namespace)",
+    "PRIV_POD": "Privileged pod ns observability (PSA privileged)",
+    "RDS": "RDS PostgreSQL SG: node SG on 5432",
+    "RDS_MASTER": "RDS master secret",
+    "RMQ_CREDS": "RabbitMQ user 'tiko' (creds or 1 of 3 pods)",
+    "SES": "Phishing via SES as any organization",
+    "SIGNUP": "Public signup + Stripe test checkout",
+    "TENANT_DATA": "All tenant data (4 databases)",
+    "TIKO_SECRETS": "Secret tiko-secrets (env of every tiko pod)"
+  },
+  "owners": {
+    "billing": {
+      "Act": 1,
+      "Attend": 0,
+      "Track": 0
+    },
+    "platform-data": {
+      "Act": 0,
+      "Attend": 3,
+      "Track": 0
+    },
+    "platform-identity": {
+      "Act": 0,
+      "Attend": 1,
+      "Track": 2
+    },
+    "platform-notifications": {
+      "Act": 0,
+      "Attend": 2,
+      "Track": 0
+    },
+    "platform-queue": {
+      "Act": 0,
+      "Attend": 1,
+      "Track": 0
+    }
+  }
+}

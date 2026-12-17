@@ -1,0 +1,85 @@
+[
+  {
+    "contact": null,
+    "id": "faik",
+    "kind": "human",
+    "name": "Faik Mohammed Amine",
+    "owns": [],
+    "roles": [
+      "validator",
+      "analyst"
+    ]
+  },
+  {
+    "contact": null,
+    "id": "maryam",
+    "kind": "human",
+    "name": "Maryam",
+    "owns": [
+      "platform-identity"
+    ],
+    "roles": [
+      "validator",
+      "remediation-owner"
+    ]
+  },
+  {
+    "contact": null,
+    "id": "aya",
+    "kind": "human",
+    "name": "Aya",
+    "owns": [
+      "platform-data",
+      "billing"
+    ],
+    "roles": [
+      "analyst",
+      "remediation-owner"
+    ]
+  },
+  {
+    "contact": null,
+    "id": "hiba",
+    "kind": "human",
+    "name": "Hiba",
+    "owns": [
+      "platform-notifications",
+      "platform-queue"
+    ],
+    "roles": [
+      "validator",
+      "remediation-owner"
+    ]
+  },
+  {
+    "contact": null,
+    "id": "governance-lead",
+    "kind": "human",
+    "name": "Governance lead (to name)",
+    "owns": [],
+    "roles": [
+      "governance",
+      "approver"
+    ]
+  },
+  {
+    "contact": null,
+    "id": "admin",
+    "kind": "human",
+    "name": "TrustFlow admin",
+    "owns": [],
+    "roles": [
+      "admin"
+    ]
+  },
+  {
+    "contact": null,
+    "id": "validator-agent",
+    "kind": "agent",
+    "name": "Validation agent",
+    "owns": [],
+    "roles": [
+      "validator"
+    ]
+  }
+]

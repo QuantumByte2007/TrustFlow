@@ -1,0 +1,97 @@
+[
+  {
+    "approvedBy": "Faik Mohammed Amine",
+    "authDescription": "Short-lived token from `aws eks get-token --cluster-name tiko-sandbox --region eu-north-1` for https://SANDBOX-EKS-ENDPOINT.eu-north-1.eks.amazonaws.com, impersonating system:serviceaccount:argocd:argocd-application-controller",
+    "authMethod": "kube_exec",
+    "expiresAt": "2027-03-01T00:00:00Z",
+    "id": "sandbox-eks",
+    "mode": "validation",
+    "name": "SafeOps sandbox EKS cluster",
+    "owner": "axis-4",
+    "sandbox": true,
+    "scope": {
+      "accounts": [],
+      "cidrs": [
+        "10.42.0.0/16"
+      ],
+      "clusters": [
+        "tiko-sandbox"
+      ],
+      "excludeNamespaces": [
+        "kube-system"
+      ],
+      "namespaces": [
+        "*"
+      ],
+      "regions": [],
+      "repos": [],
+      "techniques": [
+        "k8s.privilege-escalation.privileged-pod",
+        "k8s.privilege-escalation.hostpath-volume",
+        "k8s.persistence.create-admin-clusterrole",
+        "k8s.credential-access.dump-secrets",
+        "trustflow.edge.pod-identity-read",
+        "trustflow.check.config-read",
+        "app.payment.test-mode-checkout",
+        "identity.keycloak.master-console",
+        "identity.keycloak.client-privileges",
+        "app.context.forged-service-context",
+        "network.pod-reach",
+        "app.broker.publish-email",
+        "db.rls.session-setting",
+        "logs.loki.capability-ids"
+      ]
+    },
+    "type": "eks_cluster"
+  },
+  {
+    "approvedBy": null,
+    "authDescription": "OIDC token from github_actions exchanged with AWS STS AssumeRoleWithWebIdentity for arn:aws:iam::123456789012:role/trustflow-collector-readonly, sessions of 900s; no stored keys",
+    "authMethod": "aws_web_identity",
+    "expiresAt": null,
+    "id": "sandbox-aws",
+    "mode": "read_only",
+    "name": "SafeOps sandbox AWS account (read only)",
+    "owner": "axis-1",
+    "sandbox": false,
+    "scope": {
+      "accounts": [
+        "123456789012"
+      ],
+      "cidrs": [],
+      "clusters": [],
+      "excludeNamespaces": [],
+      "namespaces": [],
+      "regions": [
+        "eu-north-1"
+      ],
+      "repos": [],
+      "techniques": []
+    },
+    "type": "aws_account"
+  },
+  {
+    "approvedBy": null,
+    "authDescription": "GitHub App 1000001, installation 2000002, key from vault://trustflow/github-app/private-key",
+    "authMethod": "github_app",
+    "expiresAt": null,
+    "id": "safeops-repo",
+    "mode": "read_only",
+    "name": "SafeOps GitOps repository",
+    "owner": "axis-2",
+    "sandbox": false,
+    "scope": {
+      "accounts": [],
+      "cidrs": [],
+      "clusters": [],
+      "excludeNamespaces": [],
+      "namespaces": [],
+      "regions": [],
+      "repos": [
+        "QuantumByte2007/SafeOps-"
+      ],
+      "techniques": []
+    },
+    "type": "github_repo"
+  }
+]

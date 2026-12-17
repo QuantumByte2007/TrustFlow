@@ -1,0 +1,108 @@
+{
+  "latest": {
+    "findings": [
+      {
+        "hops": [
+          {
+            "edge": "e27",
+            "from": "POD_ANY",
+            "proven": true,
+            "status": "validated",
+            "to": "LOKI"
+          },
+          {
+            "edge": "e28",
+            "from": "LOKI",
+            "proven": true,
+            "status": "validated",
+            "to": "CAP_IDS"
+          },
+          {
+            "edge": "e29",
+            "from": "CAP_IDS",
+            "proven": true,
+            "status": "validated",
+            "to": "BOOKINGS"
+          }
+        ],
+        "id": "run-20261215T080233Z-G-BOOKINGS",
+        "jewel": "BOOKINGS",
+        "jewel_value": "medium",
+        "likelihood": 1.0,
+        "owner": "platform-queue",
+        "path_id": "G",
+        "recommended_fix": "Loki (auth_enabled false, no NetworkPolicy in observability): Auth on Loki (gateway) and a NetworkPolicy limiting port 3100 to Alloy and Grafana [M]",
+        "refuted_edges": [],
+        "run_id": "run-20261215T080233Z",
+        "status": "proven",
+        "tier": "Attend",
+        "title": "G: Any compromised pod (any namespace) -> Citizens' tickets and appointments (all tenants)",
+        "validated_edges": [
+          "e27",
+          "e28",
+          "e29"
+        ]
+      }
+    ],
+    "id": "demo-G",
+    "run": {
+      "approvedBy": "governance-lead",
+      "checks": [
+        "G"
+      ],
+      "connectionId": "sandbox-eks",
+      "denied": {},
+      "finishedAt": "2026-12-15T08:02:33.388356Z",
+      "graph": "safeops-review-2026-12-15",
+      "id": "run-20261215T080233Z",
+      "live": true,
+      "operator": "faik",
+      "operatorKind": "human",
+      "playbook": "safeops-poc",
+      "schemaVersion": "trustflow.io/v1alpha1",
+      "selection": "G",
+      "startedAt": "2026-12-15T08:02:33.388270Z",
+      "steps": [
+        {
+          "checkId": "G",
+          "detail": "demo run (no cluster): would check \u00e2\u20ac\u201d HTTP 200 from loki:3100 in a new namespace",
+          "edges": [
+            "e27"
+          ],
+          "kitResult": "PASS",
+          "label": "G-1 any pod -> Loki without credentials",
+          "log": null,
+          "strength": "exercised",
+          "verdict": "holds"
+        },
+        {
+          "checkId": "G",
+          "detail": "demo run (no cluster): would check \u00e2\u20ac\u201d LogQL returns at least one public ticket id or booking token (count only)",
+          "edges": [
+            "e28"
+          ],
+          "kitResult": "PASS",
+          "label": "G-2 Loki -> ids in logs",
+          "log": null,
+          "strength": "exercised",
+          "verdict": "holds"
+        },
+        {
+          "checkId": "G",
+          "detail": "demo run (no cluster): would check \u00e2\u20ac\u201d unauthenticated GET for a random ticket id returns 404, not 401/403",
+          "edges": [
+            "e29"
+          ],
+          "kitResult": "PASS",
+          "label": "G-3 id is the only proof",
+          "log": null,
+          "strength": "exercised",
+          "verdict": "holds"
+        }
+      ]
+    }
+  },
+  "runs": [
+    "demo-G"
+  ]
+}

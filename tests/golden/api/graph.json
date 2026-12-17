@@ -1,0 +1,525 @@
+{
+  "edges": [
+    {
+      "id": "e01",
+      "kind": "EXPOSED",
+      "paths": [
+        "A"
+      ],
+      "source": "INTERNET",
+      "status": "static",
+      "target": "ALB"
+    },
+    {
+      "id": "e04",
+      "kind": "SIGNUP",
+      "paths": [
+        "F1"
+      ],
+      "source": "INTERNET",
+      "status": "static",
+      "target": "SIGNUP"
+    },
+    {
+      "id": "e08",
+      "kind": "AUTO_SYNC HEAD",
+      "paths": [
+        "B",
+        "D"
+      ],
+      "source": "GIT",
+      "status": "static",
+      "target": "ARGO"
+    },
+    {
+      "id": "e06",
+      "kind": "NETPOL_ALLOWS 10.0.0.0/16",
+      "paths": [
+        "C"
+      ],
+      "source": "POD_ANY",
+      "status": "static",
+      "target": "KC_MASTER"
+    },
+    {
+      "id": "e07",
+      "kind": "SG_ALLOWS 5432",
+      "paths": [
+        "C"
+      ],
+      "source": "POD_ANY",
+      "status": "static",
+      "target": "RDS"
+    },
+    {
+      "id": "e27",
+      "kind": "NO_NETPOL QUERY 3100",
+      "paths": [
+        "G"
+      ],
+      "source": "POD_ANY",
+      "status": "static",
+      "target": "LOKI"
+    },
+    {
+      "id": "e24",
+      "kind": "PUBLISH",
+      "paths": [
+        "E"
+      ],
+      "source": "RMQ_CREDS",
+      "status": "static",
+      "target": "EMAIL_Q"
+    },
+    {
+      "id": "e02",
+      "kind": "ROUTES /admin",
+      "paths": [
+        "A"
+      ],
+      "source": "ALB",
+      "status": "static",
+      "target": "KC_MASTER"
+    },
+    {
+      "id": "e03",
+      "kind": "PASSWORD_GUESS \u2192 REALM_ADMIN",
+      "paths": [
+        "A",
+        "C"
+      ],
+      "source": "KC_MASTER",
+      "status": "conditional",
+      "target": "KC_TIKO"
+    },
+    {
+      "id": "e05",
+      "kind": "TEST_CARD_PAY",
+      "paths": [
+        "F1"
+      ],
+      "source": "SIGNUP",
+      "status": "static",
+      "target": "ORG_ADMIN"
+    },
+    {
+      "id": "e09",
+      "kind": "CREATE_POD",
+      "paths": [
+        "B"
+      ],
+      "source": "ARGO",
+      "status": "static",
+      "target": "PRIV_POD"
+    },
+    {
+      "id": "e20",
+      "kind": "CREATE_POD_AS_SA",
+      "paths": [
+        "D"
+      ],
+      "source": "ARGO",
+      "status": "static",
+      "target": "DBSETUP_SA"
+    },
+    {
+      "id": "e10",
+      "kind": "CE_PRIV_MOUNT / CE_NSENTER",
+      "paths": [
+        "B"
+      ],
+      "source": "PRIV_POD",
+      "status": "static",
+      "target": "NODE"
+    },
+    {
+      "id": "e11",
+      "kind": "READ_POD_ENV",
+      "paths": [
+        "B"
+      ],
+      "source": "NODE",
+      "status": "static",
+      "target": "TIKO_SECRETS"
+    },
+    {
+      "id": "e12",
+      "kind": "CONTAINS",
+      "paths": [
+        "B"
+      ],
+      "source": "TIKO_SECRETS",
+      "status": "static",
+      "target": "CTX_KEY"
+    },
+    {
+      "id": "e13",
+      "kind": "CONTAINS",
+      "paths": [
+        "B"
+      ],
+      "source": "TIKO_SECRETS",
+      "status": "static",
+      "target": "PLATFORM_CS"
+    },
+    {
+      "id": "e14",
+      "kind": "CONTAINS",
+      "paths": [
+        "B"
+      ],
+      "source": "TIKO_SECRETS",
+      "status": "static",
+      "target": "DB_CREDS"
+    },
+    {
+      "id": "e15",
+      "kind": "FORGE_SERVICE_CTX",
+      "paths": [
+        "B"
+      ],
+      "source": "CTX_KEY",
+      "status": "static",
+      "target": "ORG_SVC"
+    },
+    {
+      "id": "e16",
+      "kind": "MANAGE_USERS + MANAGE_CLIENTS",
+      "paths": [
+        "B"
+      ],
+      "source": "PLATFORM_CS",
+      "status": "static",
+      "target": "KC_TIKO"
+    },
+    {
+      "id": "e17",
+      "kind": "AUTH_AS_SERVICE",
+      "paths": [
+        "B"
+      ],
+      "source": "DB_CREDS",
+      "status": "static",
+      "target": "RDS"
+    },
+    {
+      "id": "e19",
+      "kind": "SEND_MAIL any recipient",
+      "paths": [
+        "B",
+        "E"
+      ],
+      "source": "ORG_SVC",
+      "status": "static",
+      "target": "SES"
+    },
+    {
+      "id": "e18",
+      "kind": "SET tiko.org_id (RLS by GUC)",
+      "paths": [
+        "B",
+        "C",
+        "D"
+      ],
+      "source": "RDS",
+      "status": "conditional",
+      "target": "TENANT_DATA"
+    },
+    {
+      "id": "e21",
+      "kind": "POD_IDENTITY",
+      "paths": [
+        "D"
+      ],
+      "source": "DBSETUP_SA",
+      "status": "static",
+      "target": "IAM_DBSETUP"
+    },
+    {
+      "id": "e22",
+      "kind": "GET_SECRET_VALUE",
+      "paths": [
+        "D"
+      ],
+      "source": "IAM_DBSETUP",
+      "status": "static",
+      "target": "RDS_MASTER"
+    },
+    {
+      "id": "e23",
+      "kind": "AUTH_AS_MASTER",
+      "paths": [
+        "D"
+      ],
+      "source": "RDS_MASTER",
+      "status": "static",
+      "target": "RDS"
+    },
+    {
+      "id": "e25",
+      "kind": "CONSUMED_BY",
+      "paths": [
+        "E"
+      ],
+      "source": "EMAIL_Q",
+      "status": "static",
+      "target": "NOTIF"
+    },
+    {
+      "id": "e26",
+      "kind": "SIGNED_SERVICE_CALL",
+      "paths": [
+        "E"
+      ],
+      "source": "NOTIF",
+      "status": "static",
+      "target": "ORG_SVC"
+    },
+    {
+      "id": "e28",
+      "kind": "READ_ACCESS_LOGS",
+      "paths": [
+        "G"
+      ],
+      "source": "LOKI",
+      "status": "conditional",
+      "target": "CAP_IDS"
+    },
+    {
+      "id": "e29",
+      "kind": "CANCEL_VIA_PUBLIC_API",
+      "paths": [
+        "G"
+      ],
+      "source": "CAP_IDS",
+      "status": "static",
+      "target": "BOOKINGS"
+    }
+  ],
+  "nodes": [
+    {
+      "choke": false,
+      "cut": false,
+      "id": "INTERNET",
+      "kind": "External",
+      "label": "Internet (anonymous)",
+      "role": "entry"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "GIT",
+      "kind": "External",
+      "label": "Repo write access (push / merged PR)",
+      "role": "entry"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "POD_ANY",
+      "kind": "Pod",
+      "label": "Any compromised pod (any namespace)",
+      "role": "entry"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "RMQ_CREDS",
+      "kind": "Credential",
+      "label": "RabbitMQ user 'tiko' (creds or 1 of 3 pods)",
+      "role": "entry"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "ALB",
+      "kind": "LoadBalancer",
+      "label": "ALB tiko-public (internet-facing)",
+      "role": "pivot"
+    },
+    {
+      "choke": true,
+      "cut": true,
+      "id": "KC_MASTER",
+      "kind": "IdentityProvider",
+      "label": "Keycloak master realm (start-dev, user 'admin')",
+      "role": "pivot"
+    },
+    {
+      "choke": false,
+      "cut": true,
+      "id": "SIGNUP",
+      "kind": "Service",
+      "label": "Public signup + Stripe test checkout",
+      "role": "pivot"
+    },
+    {
+      "choke": true,
+      "cut": false,
+      "id": "ARGO",
+      "kind": "GitOpsController",
+      "label": "Argo CD project: default",
+      "role": "pivot"
+    },
+    {
+      "choke": true,
+      "cut": false,
+      "id": "PRIV_POD",
+      "kind": "Pod",
+      "label": "Privileged pod ns observability (PSA privileged)",
+      "role": "pivot"
+    },
+    {
+      "choke": true,
+      "cut": false,
+      "id": "NODE",
+      "kind": "Node",
+      "label": "EKS node (root)",
+      "role": "pivot"
+    },
+    {
+      "choke": true,
+      "cut": false,
+      "id": "TIKO_SECRETS",
+      "kind": "Secret",
+      "label": "Secret tiko-secrets (env of every tiko pod)",
+      "role": "pivot"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "CTX_KEY",
+      "kind": "Credential",
+      "label": "TIKO_CONTEXT_KEY",
+      "role": "pivot"
+    },
+    {
+      "choke": false,
+      "cut": true,
+      "id": "PLATFORM_CS",
+      "kind": "Credential",
+      "label": "PLATFORM_CLIENT_SECRET (tiko-platform)",
+      "role": "pivot"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "DB_CREDS",
+      "kind": "Credential",
+      "label": "Service DB passwords",
+      "role": "pivot"
+    },
+    {
+      "choke": true,
+      "cut": true,
+      "id": "ORG_SVC",
+      "kind": "Service",
+      "label": "organization-service POST /internal/.../emails",
+      "role": "pivot"
+    },
+    {
+      "choke": true,
+      "cut": true,
+      "id": "RDS",
+      "kind": "Database",
+      "label": "RDS PostgreSQL SG: node SG on 5432",
+      "role": "pivot"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "DBSETUP_SA",
+      "kind": "ServiceAccount",
+      "label": "SA db-setup/db-setup",
+      "role": "pivot"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "IAM_DBSETUP",
+      "kind": "IAMRole",
+      "label": "IAM role tiko-db-setup (Pod Identity)",
+      "role": "pivot"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "RDS_MASTER",
+      "kind": "Secret",
+      "label": "RDS master secret",
+      "role": "pivot"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "EMAIL_Q",
+      "kind": "Queue",
+      "label": "RabbitMQ queue email notices",
+      "role": "pivot"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "NOTIF",
+      "kind": "Pod",
+      "label": "notification-service EmailDelivery",
+      "role": "pivot"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "LOKI",
+      "kind": "LogStore",
+      "label": "Loki (auth_enabled false, no NetworkPolicy in observability)",
+      "role": "pivot"
+    },
+    {
+      "choke": false,
+      "cut": true,
+      "id": "CAP_IDS",
+      "kind": "Credential",
+      "label": "Ticket ids and booking tokens in nginx access logs (31-day retention)",
+      "role": "pivot"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "KC_TIKO",
+      "kind": "CrownJewel",
+      "label": "IdP takeover realm tiko (every tenant)",
+      "role": "jewel"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "TENANT_DATA",
+      "kind": "CrownJewel",
+      "label": "All tenant data (4 databases)",
+      "role": "jewel"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "SES",
+      "kind": "CrownJewel",
+      "label": "Phishing via SES as any organization",
+      "role": "jewel"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "ORG_ADMIN",
+      "kind": "CrownJewel",
+      "label": "ORG_ADMIN of own org (paid plan, free)",
+      "role": "jewel"
+    },
+    {
+      "choke": false,
+      "cut": false,
+      "id": "BOOKINGS",
+      "kind": "CrownJewel",
+      "label": "Citizens' tickets and appointments (all tenants)",
+      "role": "jewel"
+    }
+  ]
+}

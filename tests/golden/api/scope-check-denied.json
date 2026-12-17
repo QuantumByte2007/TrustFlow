@@ -1,0 +1,6 @@
+{
+  "allow": false,
+  "reasons": [
+    "namespace kube-system is excluded"
+  ]
+}
