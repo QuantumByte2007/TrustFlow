@@ -1,0 +1,83 @@
+{
+  "$defs": {
+    "EventType": {
+      "enum": [
+        "session",
+        "tool.started",
+        "tool.output",
+        "tool.finished",
+        "tool.denied"
+      ],
+      "title": "EventType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One line of a session's history. The web terminal renders these; the evidence store keeps them.",
+  "properties": {
+    "sessionId": {
+      "title": "Sessionid",
+      "type": "string"
+    },
+    "seq": {
+      "minimum": 0,
+      "title": "Seq",
+      "type": "integer"
+    },
+    "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+    },
+    "type": {
+      "$ref": "#/$defs/EventType"
+    },
+    "tool": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tool"
+    },
+    "args": {
+      "additionalProperties": true,
+      "title": "Args",
+      "type": "object"
+    },
+    "text": {
+      "default": "",
+      "title": "Text",
+      "type": "string"
+    },
+    "verdict": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "holds | blocked | error, for tools that decide one",
+      "title": "Verdict"
+    },
+    "live": {
+      "default": false,
+      "title": "Live",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "sessionId",
+    "seq",
+    "type"
+  ],
+  "title": "ToolEvent",
+  "type": "object"
+}

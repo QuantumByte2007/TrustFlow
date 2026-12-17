@@ -106,9 +106,10 @@ The web terminal in manual mode shows a TrustFlow console, not a raw shell. Each
 - one: it runs;
 - several: the console lists them and asks the technician to pick one.
 
-The mapping comes from the techniques' metadata (Stratus publishes its ATT&CK mapping), not from a hand-written
-table. Note that many ATT&CK ids have no Kubernetes technique at all: `T1010` (Application Window Discovery),
-for example, is a desktop technique and would be refused.
+The mapping is TrustFlow's own, in `sandbox/src/trustflow_sandbox/attack_map.yaml`, reviewed like code. (This
+section first assumed Stratus publishes technique ids; it publishes ATT&CK *tactics* only.) A parent id matches its
+sub-techniques: `T1098` matches `T1098.006`. Many ATT&CK ids have no Kubernetes technique at all: `T1010`
+(Application Window Discovery) is a desktop technique and is refused.
 
 **Raw shell.** Not offered. A full shell would bypass the scope guard and the evidence. If one is ever needed,
 it should be a separate, admin-only, recorded "break-glass" session (open question Q3).
@@ -279,7 +280,22 @@ which paths, techniques, namespaces, live or not, and an expiry. At session star
 policy**, signs it, and mounts it read-only into the container. The MCP server checks the signature and enforces
 the policy. An agent never holds the approver role (already enforced in `team.yaml`).
 
-## 9. Open questions
+## 9. What is built (migration step 5)
+
+| Piece | State |
+| --- | --- |
+| Signed session policy | `contracts/session.py`; issued by `governance` (`trustflow session-policy`), Ed25519, checked by the sandbox at start |
+| MCP server | `sandbox/`: stdio and streamable HTTP with a session bearer token. Tools: `session_status`, `attack_resolve`, `stratus_list/show/warmup/detonate/cleanup`, `kubescape_scan`, `kubectl_get` |
+| Pipeline | Stop/expiry, allowlist, argument schema, scope, run with timeout, redaction, verdict, events (`/work/events.jsonl`) |
+| Console | `help`, `techniques`, `show`, `launch <id> [--live]`, `cleanup`, `scan kubescape`, `get`, `status`, `exit`. No shell |
+| Image | `sandbox/Dockerfile`: pinned Stratus, Kubescape, kubectl, Terraform; checksums verified; Terraform provider and Kubescape frameworks baked in (no internet needed); non-root, read-only root |
+| Lab | `lab/sandbox/`: scoped ServiceAccount, 30-minute tokens, `session.sh` for manual and agentic mode. Tested: `T1611` holds, `T1098.006` blocked by RBAC, Stop, cleanup |
+| Not yet | `kubehound_*` (needs its graph database), `kit_run_check` (needs the PoC kit in the image), redis events and the web terminal (step 7), image scanning in CI |
+
+MCP clients connect in the SDK's `legacy` mode (initialize handshake): with `mcp` 2.3.0 the default `auto` mode
+fails over HTTP even against the SDK's own demo server.
+
+## 10. Open questions
 
 | # | Question |
 | --- | --- |

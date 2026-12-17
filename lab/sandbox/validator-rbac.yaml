@@ -1,0 +1,53 @@
+# The identity sandbox sessions use against the kind lab (connections.yaml: kind-lab, kube_exec).
+# Tokens are minted per session with `kubectl create token --duration`; nothing long-lived is stored.
+#
+# What it may do is what the techniques' prerequisites and detonations need: namespaces, pods, exec, secrets,
+# service account tokens. It deliberately may NOT create cluster roles or bindings, so in this lab
+#   launch T1611 (escape to host)            -> HOLDS   (privileged and hostPath pods are allowed)
+#   launch T1098.006 (admin ClusterRole)     -> BLOCKED (RBAC refuses it)
+# which shows both verdicts. A "holds" means: this identity, with this cluster's admission rules, could do it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: trustflow
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: trustflow-validator
+  namespace: trustflow
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: trustflow-validator
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get, list, watch, create, delete]
+  - apiGroups: [""]
+    resources: [pods, serviceaccounts]
+    verbs: [get, list, watch, create, delete]
+  - apiGroups: [""]
+    resources: [pods/exec, serviceaccounts/token]
+    verbs: [create]
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get, list, create, delete]
+  - apiGroups: ["", apps, rbac.authorization.k8s.io, networking.k8s.io]
+    resources: [nodes, services, deployments, daemonsets, statefulsets, roles, rolebindings, clusterroles,
+                clusterrolebindings, networkpolicies]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: trustflow-validator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: trustflow-validator
+subjects:
+  - kind: ServiceAccount
+    name: trustflow-validator
+    namespace: trustflow

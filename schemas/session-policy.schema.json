@@ -1,0 +1,153 @@
+{
+  "$defs": {
+    "SessionMode": {
+      "enum": [
+        "agentic",
+        "manual"
+      ],
+      "title": "SessionMode",
+      "type": "string"
+    },
+    "SessionPolicy": {
+      "additionalProperties": false,
+      "description": "What one sandbox may do, for how long. Issued by core from the connection's scope and the campaign.",
+      "properties": {
+        "schemaVersion": {
+          "default": "trustflow.io/v1alpha1",
+          "title": "Schemaversion",
+          "type": "string"
+        },
+        "sessionId": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,80}$",
+          "title": "Sessionid",
+          "type": "string"
+        },
+        "campaignId": {
+          "title": "Campaignid",
+          "type": "string"
+        },
+        "connectionId": {
+          "title": "Connectionid",
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/$defs/SessionMode"
+        },
+        "operator": {
+          "description": "team member who runs the session (a human, or the agent's id)",
+          "title": "Operator",
+          "type": "string"
+        },
+        "approvedBy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "second person, for live sessions",
+          "title": "Approvedby"
+        },
+        "live": {
+          "description": "may change the sandbox cluster (warm up, detonate, clean up)",
+          "title": "Live",
+          "type": "boolean"
+        },
+        "techniques": {
+          "description": "Stratus technique ids allowed",
+          "items": {
+            "type": "string"
+          },
+          "title": "Techniques",
+          "type": "array"
+        },
+        "namespaces": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Namespaces",
+          "type": "array"
+        },
+        "excludeNamespaces": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Excludenamespaces",
+          "type": "array"
+        },
+        "checks": {
+          "description": "playbook check ids allowed",
+          "items": {
+            "type": "string"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "tools": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "tool names allowed; None = every tool of the image",
+          "title": "Tools"
+        },
+        "issuedAt": {
+          "format": "date-time",
+          "title": "Issuedat",
+          "type": "string"
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "title": "Expiresat",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sessionId",
+        "campaignId",
+        "connectionId",
+        "mode",
+        "operator",
+        "live",
+        "issuedAt",
+        "expiresAt"
+      ],
+      "title": "SessionPolicy",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "policy": {
+      "$ref": "#/$defs/SessionPolicy"
+    },
+    "keyId": {
+      "description": "which core key signed it",
+      "title": "Keyid",
+      "type": "string"
+    },
+    "signature": {
+      "description": "base64 Ed25519 signature of canonical_bytes(policy)",
+      "title": "Signature",
+      "type": "string"
+    }
+  },
+  "required": [
+    "policy",
+    "keyId",
+    "signature"
+  ],
+  "title": "SignedPolicy",
+  "type": "object"
+}

@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev]" -e sandbox
       - run: pytest -q
       - name: Module coupling rules (ADR 0005)
         run: lint-imports
@@ -23,3 +23,16 @@ jobs:
           git diff --exit-code schemas/
       - name: SafeOps fixture still analyses
         run: trustflow analyze fixtures/safeops/graph.yaml
+
+  sandbox-image:
+    # The validation sandbox of ADR 0006: pinned tools, checksums verified at build, offline Terraform mirror.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -f sandbox/Dockerfile -t trustflow-sandbox:ci .
+      - name: Tools are present and Terraform installs its provider with no network
+        run: |
+          docker run --rm --entrypoint sh trustflow-sandbox:ci -c 'stratus list --platform kubernetes >/dev/null && kubectl version --client && kubescape version; id -u | grep -qx 10001'
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,exec --tmpfs /work:rw,exec,uid=10001,gid=10001 \
+            --entrypoint sh trustflow-sandbox:ci -c 'mkdir -p /work/t && cd /work/t && printf "terraform {\n required_providers {\n kubernetes = { source = \"hashicorp/kubernetes\", version = \"2.7.1\" }\n }\n}\n" > main.tf && terraform init -no-color'

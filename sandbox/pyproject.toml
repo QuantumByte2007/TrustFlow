@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trustflow-sandbox"
+version = "0.1.0.dev0"
+description = "TrustFlow validation sandbox: the MCP tool server and the console of one session (ADR 0006)"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0 (proposed, see docs/adr/0004-licence.md)" }
+# Depends on the core distribution for trustflow.contracts only; import-linter keeps it that way.
+dependencies = ["trustflow", "mcp>=2.3,<3", "cryptography>=42", "pyyaml>=6.0", "uvicorn>=0.29"]
+
+[project.scripts]
+trustflow-sandbox = "trustflow_sandbox.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+trustflow_sandbox = ["attack_map.yaml"]

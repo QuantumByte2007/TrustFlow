@@ -1,0 +1,8 @@
+# The sandbox image needs src/, sandbox/, pyproject.toml and README.md. Nothing else, and never keys or lab output.
+*
+!pyproject.toml
+!README.md
+!src/
+!sandbox/
+**/__pycache__
+**/*.egg-info

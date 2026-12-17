@@ -53,7 +53,8 @@ The code follows the modular layout of ADR 0005 (`docs/design/`): each module ex
 | validation | `src/trustflow/validation/` | Plan which checks prove a path, check scope and roles, run them through a `CheckRunner` (PoC kit or demo), evidence |
 | findings | `src/trustflow/findings/` | Findings per proven path, Markdown report, owner notifications, run files |
 | web | `src/trustflow/web/` | API and UI: Overview, Attack Paths, Remediation, Connections, Validation. Chart.js, sankey, Sortable, Inter and JetBrains Mono vendored (no CDN) |
-| lab | `lab/` | kind cluster + Kubernetes Goat, the test bench for real scans |
+| sandbox | `sandbox/` (package `trustflow_sandbox`, own image) | The validation sandbox of ADR 0006: MCP tool server (Stratus Red Team, Kubescape, kubectl) and the manual-mode console (`launch T1611 --live`), behind a policy signed by `governance`. Imports only `contracts` |
+| lab | `lab/` | kind cluster + Kubernetes Goat, the test bench for real scans; `lab/sandbox/` opens a sandbox session against it |
 
 Merge rule: same node id = one node; same (from, to, kind) = one edge. Edge status everywhere follows one rule:
 the most recent exercised validation result wins (`exposure/domain/rules.py`).
@@ -82,8 +83,8 @@ when likelihoods shift by +/-0.2, and the UI says so.
 - Collector adapters beyond Kubescape (KubeHound, Trivy, cloud IAM, GitOps, Hubble). KubeHound first: Kubescape
   misses RBAC paths through wildcard Roles (see `lab/README.md`).
 - The intended graph from contracts and the drift view, with the compiler (axis 2).
-- Sandbox validation (ADR 0006): per-session container, MCP tool server (Stratus Red Team, Kubescape, KubeHound,
-  the kit), web terminal with agentic and manual modes, Ollama red-team agents, signed campaign approvals.
+- The rest of sandbox validation (ADR 0006): KubeHound and kit tools in the sandbox, sessions started from the web
+  with a web terminal (step 7), Ollama red-team agents (step 8), login and campaign approvals in the UI (step 6).
 - Snapshot history, SLA clocks over time, Postgres store (ADR 0002).
 - Known model limit: the graph is OR-only. An edge needing two things at once is a conditional edge with a
   precondition likelihood, not an AND node.

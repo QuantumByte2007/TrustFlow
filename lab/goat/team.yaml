@@ -1,0 +1,14 @@
+# Who may run and approve validation sessions against the kind lab. Replace the ids with your team's.
+schemaVersion: trustflow.io/v1alpha1
+members:
+  - id: lab-owner
+    name: Lab owner (approves live sessions)
+    roles: [approver, governance]
+    owns: [platform]
+  - id: technician
+    name: Purple-team technician
+    roles: [validator, analyst]
+  - id: validator-agent
+    name: Red-team validator agent (Ollama)
+    kind: agent
+    roles: [validator]

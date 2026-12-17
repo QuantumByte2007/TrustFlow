@@ -18,10 +18,12 @@ import sys
 from pathlib import Path
 
 from trustflow import bootstrap
-from trustflow.contracts import Connection, Evidence, GraphSnapshot, SecurityContract
+from trustflow.contracts import Connection, Evidence, GraphSnapshot, SecurityContract, SignedPolicy, ToolEvent
 from trustflow.discovery import api as discovery
 from trustflow.exposure.api import Tier, analyze, diff, merge, render_markdown, to_opengraph
-from trustflow.governance.api import Action, check_scope as check
+from trustflow.contracts import SessionMode
+from trustflow.governance.api import (Action, PolicyRefused, check_scope as check, generate_keypair, issue_policy,
+                                      sign_policy)
 from trustflow.validation import api as validation
 
 load_snapshot = bootstrap.load_snapshot
@@ -74,11 +76,12 @@ def cmd_check_scope(args) -> int:
 def cmd_schemas(args) -> int:
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
-    for name, model in (("graph-snapshot", GraphSnapshot), ("evidence", Evidence), ("connection", Connection),
-                        ("security-contract", SecurityContract)):
+    models = (("graph-snapshot", GraphSnapshot), ("evidence", Evidence), ("connection", Connection),
+              ("security-contract", SecurityContract), ("session-policy", SignedPolicy), ("tool-event", ToolEvent))
+    for name, model in models:
         (out / f"{name}.schema.json").write_text(
             json.dumps(model.model_json_schema(by_alias=True), indent=2) + "\n", encoding="utf-8")
-    print(f"wrote 4 schemas to {out}")
+    print(f"wrote {len(models)} schemas to {out}")
     return 0
 
 
@@ -194,6 +197,44 @@ def cmd_validate_run(args) -> int:
     return 0
 
 
+def cmd_keygen(args) -> int:
+    out = Path(args.output)
+    private, public = out / "policy-signing.key", out / "policy-signing.pub"
+    if private.exists() and not args.force:
+        print(f"{private} exists: keep it, or pass --force to replace it", file=sys.stderr)
+        return 1
+    kid = generate_keypair(private, public)
+    print(f"key {kid}\n  private: {private}  (core only, never into a sandbox)\n  public:  {public}  (mount into sandboxes)")
+    return 0
+
+
+def _duration(text: str):
+    from datetime import timedelta
+    units = {"s": "seconds", "m": "minutes", "h": "hours"}
+    if not text or text[-1] not in units or not text[:-1].isdigit():
+        raise argparse.ArgumentTypeError("use a number and s, m or h, e.g. 45m")
+    return timedelta(**{units[text[-1]]: int(text[:-1])})
+
+
+def cmd_session_policy(args) -> int:
+    import secrets
+    from datetime import datetime, timezone
+    session_id = args.session or f"s-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{secrets.token_hex(3)}"
+    try:
+        policy = issue_policy(bootstrap.load_connections(args.connections), bootstrap.load_team(args.team),
+                              connection_id=args.connection, session_id=session_id, campaign_id=args.campaign,
+                              mode=SessionMode(args.mode), operator=args.operator, live=args.live,
+                              approved_by=args.approved_by, techniques=args.technique or None, ttl=args.ttl)
+    except PolicyRefused as exc:
+        print("REFUSED:\n" + "\n".join(f"  - {r}" for r in exc.reasons), file=sys.stderr)
+        return 1
+    signed = sign_policy(policy, args.key)
+    Path(args.output).write_text(signed.model_dump_json(by_alias=True, indent=2) + "\n", encoding="utf-8")
+    print(f"session {policy.session_id}: {policy.mode}, live={policy.live}, {len(policy.techniques)} technique(s), "
+          f"expires {policy.expires_at.isoformat()}\nsigned with {signed.key_id} -> {args.output}")
+    return 0
+
+
 def cmd_actors(args) -> int:
     proj = _validation_project(args)
     rows = [(m.id, m.kind, ",".join(r for r in m.roles), ",".join(m.owns)) for m in proj.team.members]
@@ -252,6 +293,18 @@ def main(argv: list[str] | None = None) -> int:
     vr.add_argument("--output", help="where to write the run (default: <project>/runs/<id>)")
     vr.add_argument("--json", action="store_true"); vr.set_defaults(f=cmd_validate_run)
 
+    kg = sub.add_parser("keygen", help="create the key pair that signs session policies")
+    kg.add_argument("-o", "--output", required=True, help="folder for policy-signing.key and .pub")
+    kg.add_argument("--force", action="store_true"); kg.set_defaults(f=cmd_keygen)
+    sp = sub.add_parser("session-policy", help="issue and sign the policy of one sandbox session (ADR 0006)")
+    sp.add_argument("--connections", required=True); sp.add_argument("--team", required=True)
+    sp.add_argument("--connection", required=True); sp.add_argument("--operator", required=True)
+    sp.add_argument("--approved-by"); sp.add_argument("--live", action="store_true")
+    sp.add_argument("--mode", default="manual", choices=[m.value for m in SessionMode])
+    sp.add_argument("--technique", action="append", help="limit to these techniques (repeat); default: the connection's")
+    sp.add_argument("--campaign", default="adhoc"); sp.add_argument("--session")
+    sp.add_argument("--ttl", type=_duration, default="60m"); sp.add_argument("--key", required=True)
+    sp.add_argument("-o", "--output", required=True); sp.set_defaults(f=cmd_session_policy)
     ac = sub.add_parser("actors", help="list the team and their roles")
     ac.add_argument("--project", required=True); ac.add_argument("--json", action="store_true")
     ac.set_defaults(f=cmd_actors)

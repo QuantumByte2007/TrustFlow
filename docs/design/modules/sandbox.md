@@ -119,3 +119,17 @@ Adding a tool = one `Tool` class. Adding a console command = one `Command` class
 Base: a small Linux image with `kubectl`, `kubescape`, `kubehound`, `stratus` and the PoC kit at pinned versions,
 the MCP server and the console. Non-root user, read-only root, no package manager at runtime. Built and scanned in
 CI; the image digest is recorded in every session's evidence.
+
+## In the code today
+
+| File | Class in the diagrams |
+| --- | --- |
+| `server.py` | `McpToolServer` (lists only `pipeline.visible()`), `BearerToken` |
+| `pipeline.py` | The call pipeline; uses `ScopeGuard`, the redactor, the verdict of each tool, `EventLog` |
+| `guard.py` | `ScopeGuard` |
+| `policy.py` | `SessionPolicy.verify` (Ed25519, the key id must match) |
+| `redact.py` | `Redactor` |
+| `events.py` | `EventPublisher` port, `JsonlSink` (redis comes with step 7) |
+| `tools/` | `Tool` and one class per tool; `verdict_of` in `stratus.py` is the coded pass condition |
+| `console/` | `Console` (`repl.py`), `CommandParser` + `Command` classes (`commands.py`); `pick_technique` is the `TechniqueResolver` |
+| `app.py` | Composition root |

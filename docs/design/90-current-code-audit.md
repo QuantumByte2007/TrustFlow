@@ -59,7 +59,7 @@ Each step is one pull request and keeps the tests green. S = under half a day, M
 | 2 | ✅ `contracts`, `exposure`, `discovery`, `governance`, `validation`, `findings`, `web` with `api.py` facades, ports, YAML adapters, `bootstrap.py`; import-linter in CI; `Mode` enums renamed | A1, A2, A9, A10 | L | done |
 | 3 | ✅ `web` routers per module, DTOs (`web/dto.py`), mappers, coverage moved to `validation`; reload when the project's files change (`web/workspace.py`) | A3, A4, A11 | M | done |
 | 4 | ✅ Typed results in `exposure` (`exposure/domain/results.py`: `AttackPath`, `ChokePoint`, `CutPlan`, `FixRank`, `Sensitivity`); graph reads for the web moved to `views` | A5, A6 | M | done |
-| 5 | **Sandbox image**: MCP server with `stratus_*`, `kubescape_scan`, `kit_run_check`; console with `launch`, `cleanup`, `status`; tested against a local kind cluster | A13 | L | **now**, in parallel (depends on `contracts` only) |
+| 5 | ✅ **Sandbox image**: MCP server with `stratus_*`, `kubescape_scan`, `kubectl_get`, `attack_resolve`; console with `launch`, `cleanup`, `status`; signed session policy; tested against the kind lab. `kit_run_check` and KubeHound still to add | A13 | L | done (see 03-validation-sandbox.md, section 9) |
 | 6 | Login (OIDC), campaigns and signed approvals in `governance` | A12 | M | after 2 |
 | 7 | `validation` sessions: Docker provisioner, redis events, terminal gateway, Stop; manual mode end to end | | L | after 5 and 6 |
 | 8 | `agents`: runtime, Ollama provider, validator agent; agentic mode end to end | | L | after 7 |

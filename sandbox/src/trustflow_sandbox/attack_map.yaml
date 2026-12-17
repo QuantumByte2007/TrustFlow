@@ -1,0 +1,13 @@
+# ATT&CK technique ids for each Stratus Red Team Kubernetes technique.
+#
+# Stratus publishes ATT&CK *tactics* only (stratus list), not technique ids, so this mapping is TrustFlow's own.
+# It is data, reviewed like code: change it in a pull request, with a reason for each id.
+# `launch T1098` also matches sub-techniques (T1098.006).
+k8s.credential-access.dump-secrets: [T1552.007]              # Unsecured Credentials: Container API
+k8s.credential-access.steal-serviceaccount-token: [T1528]    # Steal Application Access Token
+k8s.persistence.create-admin-clusterrole: [T1098.006]        # Account Manipulation: Additional Container Cluster Roles
+k8s.persistence.create-client-certificate: [T1098]           # Account Manipulation (a new client certificate credential)
+k8s.persistence.create-token: [T1098, T1528]                 # A long-lived service account token
+k8s.privilege-escalation.hostpath-volume: [T1611]            # Escape to Host
+k8s.privilege-escalation.nodes-proxy: [T1609]                # Container Administration Command, through the kubelet
+k8s.privilege-escalation.privileged-pod: [T1610, T1611]      # Deploy Container; Escape to Host
