@@ -1,0 +1,11 @@
+# TrustFlow lab cluster: one control plane, one worker, API server on localhost only.
+# Create:  kind create cluster --config lab/kind-cluster.yaml
+# Delete:  kind delete cluster --name trustflow-lab
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: trustflow-lab
+networking:
+  apiServerAddress: "127.0.0.1"
+nodes:
+  - role: control-plane
+  - role: worker
