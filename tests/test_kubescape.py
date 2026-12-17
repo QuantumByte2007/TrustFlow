@@ -1,3 +1,4 @@
+import pytest
 from pathlib import Path
 
 from trustflow.adapters import kubescape
@@ -82,3 +83,35 @@ def test_min_cut_without_known_fixes_flags_fixes_to_design():
     res = analyze(merge([s, load_snapshot(FIX / "declarations.yaml")], "demo"))
     assert res.min_cut["nodes"] and res.min_cut["fixToDesign"] == res.min_cut["nodes"]
     assert res.min_cut["uncuttable"] == []
+
+
+# ---- real scan: Kubescape v3.0.46 on the Kubernetes Goat lab (lab/kind-cluster.yaml), 2026-12-17 ----
+
+GOAT_REPORT = FIX / "goat-lab-kubescape-v3.0.46.json"
+GOAT_DECLARATIONS = Path(__file__).parent.parent / "lab" / "goat" / "declarations.yaml"
+NODE = "k8s/Node/*"
+
+
+def goat_result():
+    scan, summary = kubescape.load(GOAT_REPORT, "goat-lab")
+    return analyze(merge([scan, load_snapshot(GOAT_DECLARATIONS)], "goat-lab")), summary
+
+
+def test_real_goat_report_converts():
+    _, summary = goat_result()
+    assert summary["mapped"] >= 40
+
+
+def test_real_goat_scan_finds_both_documented_container_escapes():
+    """Ground truth: Goat's 'DIND exploitation' (health-check) and 'container escape' (system-monitor) scenarios."""
+    res, _ = goat_result()
+    to_node = {p.nodes[1] for p in res.paths if p.jewel == NODE}
+    assert "k8s/Deployment/default/health-check-deployment" in to_node
+    assert "k8s/Deployment/default/system-monitor-deployment" in to_node
+
+
+@pytest.mark.xfail(strict=True, reason="Kubescape C-0015 passes a Role with resources ['*']: needs the KubeHound adapter")
+def test_real_goat_scan_finds_the_rbac_path_to_secrets():
+    """Ground truth: Goat's 'RBAC least privileges misconfiguration' (big-monolith-sa can read every secret)."""
+    res, _ = goat_result()
+    assert any("k8s/ServiceAccount/big-monolith/big-monolith-sa" in p.nodes for p in res.paths)

@@ -1,0 +1,28 @@
+# Connection to the local kind lab (lab/kind-cluster.yaml) running Kubernetes Goat.
+# Auth: a short-lived token for a dedicated ServiceAccount, never the kind admin certificate.
+# approvedBy: replace with the lab owner's team.yaml id.
+- id: kind-lab
+  name: Local kind lab (Kubernetes Goat)
+  type: kubernetes
+  mode: validation
+  sandbox: true
+  owner: axis-4
+  approvedBy: lab-owner
+  expiresAt: "2027-03-01T00:00:00Z"
+  auth:
+    method: kube_exec
+    clusterEndpoint: https://127.0.0.1
+    execCommand: [kubectl, --context, kind-trustflow-lab, -n, trustflow, create, token, trustflow-validator, --duration, 15m]
+  scope:
+    clusters: [kind-trustflow-lab]
+    namespaces: ["*"]
+    excludeNamespaces: [kube-system, local-path-storage]
+    cidrs: [10.244.0.0/16]
+    techniques:
+      - k8s.credential-access.dump-secrets
+      - k8s.credential-access.steal-serviceaccount-token
+      - k8s.persistence.create-admin-clusterrole
+      - k8s.persistence.create-token
+      - k8s.privilege-escalation.hostpath-volume
+      - k8s.privilege-escalation.nodes-proxy
+      - k8s.privilege-escalation.privileged-pod

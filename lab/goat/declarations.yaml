@@ -1,0 +1,15 @@
+# Declarations for the Kubernetes Goat lab: what a scanner cannot know (what is valuable).
+# Merge with a Kubescape snapshot of the lab:
+#   trustflow merge out/lab/kubescape-goat.yaml lab/goat/declarations.yaml -o out/lab/goat.yaml --name goat-lab
+schemaVersion: trustflow.io/v1alpha1
+name: goat-declarations
+nodes:
+  - id: k8s/Secret/*/*
+    kind: Secret
+    name: Any Secret in the cluster (goatvault, vaultapikey, webhookapikey, ...)
+    crownJewel: {value: high, owner: platform}
+  - id: k8s/Node/*
+    kind: Node
+    name: Root on a cluster node
+    crownJewel: {value: high, owner: platform}
+edges: []

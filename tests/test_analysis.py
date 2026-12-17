@@ -98,3 +98,46 @@ def test_sensitivity_reports_instability(result):
     s = result.sensitivity
     assert set(s["rankings"]) == {"-0.2", "+0.0", "+0.2"}
     assert s["stable"] is False  # true for this fixture: the report must say so, not hide it
+
+
+def test_raw_scan_without_crown_jewels_analyses_without_error():
+    """A collector's snapshot has entry points but no declared jewels until declarations are merged in."""
+    from trustflow.schemas import GraphSnapshot
+
+    snap = GraphSnapshot.model_validate({
+        "name": "raw-scan",
+        "nodes": [
+            {"id": "INTERNET", "kind": "External", "name": "Internet", "entry": {"profile": "internet", "weight": 1.0}},
+            {"id": "POD", "kind": "Pod", "name": "web pod"},
+        ],
+        "edges": [{"id": "e1", "from": {"kind": "External", "id": "INTERNET"}, "to": {"kind": "Pod", "id": "POD"},
+                   "kind": "EXPOSED_TO_INTERNET", "source": "collector/test"}],
+    })
+    res = analyze(snap)
+    assert res.paths == []
+    assert res.min_cut["nodes"] == [] and "nothing to cut" in res.min_cut["note"]
+
+
+def test_parallel_edges_keep_the_most_likely_and_count_all():
+    """Two findings between the same nodes (privileged AND hostPath) must not overwrite each other."""
+    from trustflow.schemas import GraphSnapshot
+
+    def edge(i, status, extra=None):
+        return {"id": i, "from": {"kind": "Pod", "id": "POD"}, "to": {"kind": "Node", "id": "NODE"},
+                "kind": f"K{i}", "source": "collector/test", "status": status, **(extra or {})}
+
+    snap = GraphSnapshot.model_validate({
+        "name": "parallel",
+        "nodes": [
+            {"id": "POD", "kind": "Pod", "name": "pod", "entry": {"profile": "any-pod", "weight": 1.0}},
+            {"id": "NODE", "kind": "Node", "name": "node", "crownJewel": {"value": "high"}},
+        ],
+        # the strong edge comes first: before the fix, the weaker one overwrote it
+        "edges": [edge("strong", "static"),
+                  edge("weak", "conditional", {"precondition": "x", "preconditionLikelihood": 0.1})],
+    })
+    g = to_networkx(snap)
+    assert g["POD"]["NODE"]["id"] == "strong" and g["POD"]["NODE"]["parallel"] == ["weak"]
+    res = analyze(snap)
+    assert res.paths[0].likelihood == pytest.approx(0.9)
+    assert res.edge_counts == {"static": 1, "conditional": 1}

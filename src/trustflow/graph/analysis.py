@@ -120,6 +120,9 @@ def weighted_min_cut(g: nx.DiGraph, a: Assumptions, unit_cost: bool = False) -> 
     cannot be cut (infinite capacity).
     """
     INF = float("inf")
+    if not entries(g) or not jewels(g):  # e.g. a raw scan before declarations are merged in
+        return {"cost": 0.0, "nodes": [], "fixes": [], "fixToDesign": [], "uncuttable": [],
+                "note": "no entry point or no crown jewel declared: nothing to cut"}
     f = nx.DiGraph()
     piv = set(pivots(g))
     for n in g.nodes:
@@ -210,8 +213,8 @@ def analyze(snap: GraphSnapshot, a: Assumptions | None = None) -> Analysis:
     pairs = _connected_pairs(g)
     base = exposure_score(g, a)
     statuses: dict[str, int] = {}
-    for _, _, d in g.edges(data=True):
-        statuses[d["status"]] = statuses.get(d["status"], 0) + 1
+    for e in snap.edges:  # every edge, including parallel ones the graph folds into one arc
+        statuses[e.status] = statuses.get(e.status, 0) + 1
     return Analysis(
         exposure=base,
         paths=paths,

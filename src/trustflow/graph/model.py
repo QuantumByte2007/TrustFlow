@@ -60,7 +60,19 @@ def to_networkx(snap: GraphSnapshot, a: Assumptions | None = None) -> nx.DiGraph
         attrs = e.model_dump(by_alias=False)
         attrs.pop("from_"), attrs.pop("to")
         attrs["p"] = edge_likelihood(attrs, a)
-        g.add_edge(e.from_.id, e.to.id, **attrs)
+        attrs["parallel"] = []
+        u, v = e.from_.id, e.to.id
+        if g.has_edge(u, v):
+            # Two edges between the same nodes (e.g. privileged AND writable hostPath to the node). The graph is
+            # OR-only, so the attacker takes the most likely one; the other is kept by id for reports.
+            cur = g[u][v]
+            if attrs["p"] > cur["p"]:
+                attrs["parallel"] = cur["parallel"] + [cur["id"]]
+                g.add_edge(u, v, **attrs)
+            else:
+                cur["parallel"].append(e.id)
+            continue
+        g.add_edge(u, v, **attrs)
     return g
 
 
