@@ -19,11 +19,11 @@ from pathlib import Path
 
 import yaml
 
-from trustflow.connections.policy import Action, check
-from trustflow.export.opengraph import to_opengraph
-from trustflow.graph import analyze, load_snapshot
-from trustflow.graph.rules import Tier
-from trustflow.schemas import Connection, Evidence, GraphSnapshot, SecurityContract
+from trustflow.governance.domain.scope import Action, check
+from trustflow.exposure.adapters.opengraph import to_opengraph
+from trustflow.exposure.domain import analyze, load_snapshot
+from trustflow.exposure.domain.rules import Tier
+from trustflow.contracts import Connection, Evidence, GraphSnapshot, SecurityContract
 
 
 def load_connections(path: str) -> dict[str, Connection]:
@@ -88,7 +88,7 @@ def cmd_schemas(args) -> int:
 def cmd_diff(args) -> int:
     from dataclasses import asdict
 
-    from trustflow.graph.diff import diff, render_markdown
+    from trustflow.exposure.domain.diff import diff, render_markdown
 
     d = diff(load_snapshot(args.base), load_snapshot(args.head))
     passed, reasons = d.gate(args.fail_on)
@@ -113,7 +113,7 @@ def _write_snapshot(snap: GraphSnapshot, path: str) -> None:
 
 
 def cmd_adapt(args) -> int:
-    from trustflow.adapters import kubescape
+    from trustflow.discovery.adapters import kubescape
 
     snap, summary = kubescape.load(args.report, args.name)
     _write_snapshot(snap, args.output)
@@ -125,7 +125,7 @@ def cmd_adapt(args) -> int:
 
 
 def cmd_merge(args) -> int:
-    from trustflow.graph.merge import merge
+    from trustflow.exposure.domain.merge import merge
 
     snap = merge([load_snapshot(p) for p in args.inputs], args.name)
     _write_snapshot(snap, args.output)
@@ -136,18 +136,18 @@ def cmd_merge(args) -> int:
 def cmd_serve(args) -> int:
     import uvicorn
 
-    from trustflow.api.app import create_app
+    from trustflow.web.app import create_app
     uvicorn.run(create_app(args.graph, args.connections, args.snapshots), host=args.host, port=args.port)
     return 0
 
 
 def _validation_project(args):
-    from trustflow.validation.engine import Project
+    from trustflow.validation.domain.engine import Project
     return Project.load(args.project)
 
 
 def cmd_validate_plan(args) -> int:
-    from trustflow.validation.engine import plan
+    from trustflow.validation.domain.engine import plan
     proj = _validation_project(args)
     p = plan(proj, operator=args.operator, connection_id=args.connection, path_id=args.path,
              check_ids=args.check or None, live=args.live)
@@ -177,9 +177,9 @@ def cmd_validate_plan(args) -> int:
 
 
 def cmd_validate_run(args) -> int:
-    from trustflow.validation.engine import authorize_live, plan, run
-    from trustflow.validation.findings import apply_to_graph, evidence_of, findings_from
-    from trustflow.validation.report import findings_markdown, owner_notifications
+    from trustflow.validation.domain.engine import authorize_live, plan, run
+    from trustflow.findings.domain.findings import apply_to_graph, evidence_of, findings_from
+    from trustflow.findings.domain.report import findings_markdown, owner_notifications
     proj = _validation_project(args)
     p = plan(proj, operator=args.operator, connection_id=args.connection, path_id=args.path,
              check_ids=args.check or None, live=args.live)
@@ -193,7 +193,7 @@ def cmd_validate_run(args) -> int:
         print("Nothing runnable in this plan. Run `validate plan` to see why.")
         return 1
     if args.demo:
-        from trustflow.validation.engine import demo_runner
+        from trustflow.validation.domain.engine import demo_runner
         rec = run(proj, p, args.kit or ".", approved_by=args.approved_by, runner=demo_runner)
     else:
         rec = run(proj, p, args.kit, approved_by=args.approved_by)

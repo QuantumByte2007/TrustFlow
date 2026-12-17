@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from trustflow.graph.rules import merge_takes_other
-from trustflow.schemas.graph import GraphSnapshot
+from trustflow.exposure.domain.rules import merge_takes_other
+from trustflow.contracts.graph import GraphSnapshot
 
 
 

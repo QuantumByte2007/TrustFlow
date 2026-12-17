@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import re
 
-from trustflow.graph.model import Assumptions, edge_likelihood
-from trustflow.schemas.graph import GraphSnapshot
+from trustflow.exposure.domain.model import Assumptions, edge_likelihood
+from trustflow.contracts.graph import GraphSnapshot
 
 PREFIX = "TF"
 

@@ -16,12 +16,12 @@ from pathlib import Path
 
 import yaml
 
-from trustflow.connections.policy import Action, check as scope_check
-from trustflow.graph.analysis import Analysis, analyze
-from trustflow.graph.model import Assumptions
-from trustflow.schemas.connection import Connection
-from trustflow.schemas.graph import GraphSnapshot
-from trustflow.schemas.validation import Check, Playbook, RunRecord, StepResult, Team
+from trustflow.governance.domain.scope import Action, check as scope_check
+from trustflow.exposure.domain.analysis import Analysis, analyze
+from trustflow.exposure.domain.model import Assumptions
+from trustflow.contracts.connection import Connection
+from trustflow.contracts.graph import GraphSnapshot
+from trustflow.contracts.validation import Check, Playbook, RunRecord, StepResult, Team
 
 KIT_RESULT_TO_VERDICT = {"PASS": "holds", "FAIL": "blocked", "ERROR": "error", "SKIP": None, "MISSING": None}
 
@@ -37,7 +37,7 @@ class Project:
     @classmethod
     def load(cls, root: str | Path) -> "Project":
         from trustflow.cli import load_connections
-        from trustflow.graph.model import load_snapshot
+        from trustflow.exposure.domain.model import load_snapshot
 
         root = Path(root)
         return cls(

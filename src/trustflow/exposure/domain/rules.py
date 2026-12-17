@@ -19,7 +19,7 @@ from __future__ import annotations
 from datetime import datetime
 from enum import Enum
 
-from trustflow.schemas.graph import EdgeStatus
+from trustflow.contracts.graph import EdgeStatus
 
 
 class Tier(str, Enum):

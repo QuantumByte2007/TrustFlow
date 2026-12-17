@@ -1,8 +1,8 @@
 from pathlib import Path
 
 from trustflow.cli import main
-from trustflow.graph import load_snapshot
-from trustflow.graph.diff import diff, render_markdown
+from trustflow.exposure.domain import load_snapshot
+from trustflow.exposure.domain.diff import diff, render_markdown
 
 FIX = Path(__file__).parent.parent / "fixtures" / "safeops"
 BEFORE = FIX / "snapshots" / "2026-12-14T23-00Z.yaml"

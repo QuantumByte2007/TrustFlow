@@ -14,10 +14,10 @@ from pathlib import Path as FsPath
 
 import networkx as nx
 
-from trustflow.graph.analysis import Analysis, analyze
-from trustflow.graph.model import Assumptions, load_snapshot
-from trustflow.graph.rules import Tier, tier_rank
-from trustflow.schemas.graph import GraphSnapshot
+from trustflow.exposure.domain.analysis import Analysis, analyze
+from trustflow.exposure.domain.model import Assumptions, load_snapshot
+from trustflow.exposure.domain.rules import Tier, tier_rank
+from trustflow.contracts.graph import GraphSnapshot
 
 SLA_DAYS = {t.value: t.sla_days for t in Tier.most_urgent_first()}
 DUE_SOON = 0.75  # share of the SLA used up before a path counts as "due soon"

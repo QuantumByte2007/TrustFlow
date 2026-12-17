@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from trustflow.api.app import create_app
+from trustflow.web.app import create_app
 
 ROOT = Path(__file__).parent.parent
 FIX = ROOT / "fixtures" / "safeops"

@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from trustflow.api.app import create_app
+from trustflow.web.app import create_app
 
 FIX = Path(__file__).parent.parent / "fixtures" / "safeops"
 client = TestClient(create_app(str(FIX / "graph.yaml"), str(FIX / "connections.yaml")))

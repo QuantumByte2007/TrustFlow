@@ -9,10 +9,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from trustflow.graph.analysis import Analysis, analyze
-from trustflow.graph.model import Assumptions
-from trustflow.graph.rules import tier_rank
-from trustflow.schemas.graph import GraphSnapshot
+from trustflow.exposure.domain.analysis import Analysis, analyze
+from trustflow.exposure.domain.model import Assumptions
+from trustflow.exposure.domain.rules import tier_rank
+from trustflow.contracts.graph import GraphSnapshot
 
 @dataclass
 class PathChange:

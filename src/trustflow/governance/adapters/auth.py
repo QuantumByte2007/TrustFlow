@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 
-from trustflow.schemas.connection import AwsWebIdentity, Connection, GithubApp, KubeExec, KubeOidc
+from trustflow.contracts.connection import AwsWebIdentity, Connection, GithubApp, KubeExec, KubeOidc
 
 
 def describe(conn: Connection) -> str:

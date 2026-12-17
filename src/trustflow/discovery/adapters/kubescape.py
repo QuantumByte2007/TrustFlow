@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from trustflow.schemas.graph import Edge, EntryPoint, GraphSnapshot, Node, NodeRef
+from trustflow.contracts.graph import Edge, EntryPoint, GraphSnapshot, Node, NodeRef
 
 SOURCE = "collector/kubescape"
 INTERNET = "INTERNET"

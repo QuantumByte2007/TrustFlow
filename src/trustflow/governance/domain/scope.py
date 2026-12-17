@@ -12,7 +12,7 @@ from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from trustflow.schemas.connection import Connection, Mode
+from trustflow.contracts.connection import Connection, Mode
 
 
 class Operation(str, Enum):

@@ -10,13 +10,13 @@ from fastapi import FastAPI, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from trustflow.api import dashboard
-from trustflow.connections.auth import describe
-from trustflow.connections.policy import Action, Decision, check
-from trustflow.export.opengraph import to_opengraph
-from trustflow.graph.analysis import analyze, exposure_score
-from trustflow.graph.model import Assumptions, load_snapshot, to_networkx
-from trustflow.graph.rules import Tier
+from trustflow.exposure.domain import views as dashboard
+from trustflow.governance.adapters.auth import describe
+from trustflow.governance.domain.scope import Action, Decision, check
+from trustflow.exposure.adapters.opengraph import to_opengraph
+from trustflow.exposure.domain.analysis import analyze, exposure_score
+from trustflow.exposure.domain.model import Assumptions, load_snapshot, to_networkx
+from trustflow.exposure.domain.rules import Tier
 
 STATIC = Path(__file__).parent / "static"
 
@@ -48,7 +48,7 @@ def create_app(graph_path: str, connections_path: str, snapshots_dir: str | None
     previous = None
     earlier = [h for h in hist if h["takenAt"] < snap.taken_at]
     if earlier:
-        from trustflow.graph.diff import diff
+        from trustflow.exposure.domain.diff import diff
         base = load_snapshot(hist_dir / earlier[-1]["file"])
         d = diff(base, snap, a)
         previous = {"file": earlier[-1]["file"], "takenAt": earlier[-1]["takenAt"], "newPaths": len(d.new_paths),
@@ -125,7 +125,7 @@ def create_app(graph_path: str, connections_path: str, snapshots_dir: str | None
     # ---- validation (actors, playbook coverage, plan, latest findings) ----
     project = None
     try:
-        from trustflow.validation.engine import Project
+        from trustflow.validation.domain.engine import Project
         proj_dir = Path(graph_path).parent
         if (proj_dir / "playbook.yaml").exists() and (proj_dir / "team.yaml").exists():
             project = Project.load(proj_dir)
@@ -167,7 +167,7 @@ def create_app(graph_path: str, connections_path: str, snapshots_dir: str | None
 
     @app.get("/api/validation/plan")
     def validation_plan(operator: str, connection: str, path: str | None = None, live: bool = False):
-        from trustflow.validation.engine import plan as make_plan
+        from trustflow.validation.domain.engine import plan as make_plan
         if not project:
             return {"checks": []}
         p = make_plan(project, operator=operator, connection_id=connection, path_id=path, live=live, a=a)

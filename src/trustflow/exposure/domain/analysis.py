@@ -11,9 +11,9 @@ from dataclasses import dataclass, field
 
 import networkx as nx
 
-from trustflow.graph.model import Assumptions, entries, jewels, pivots, to_networkx
-from trustflow.graph.rules import Tier
-from trustflow.schemas.graph import GraphSnapshot
+from trustflow.exposure.domain.model import Assumptions, entries, jewels, pivots, to_networkx
+from trustflow.exposure.domain.rules import Tier
+from trustflow.contracts.graph import GraphSnapshot
 
 MAX_PATH_LEN = 12  # hops; attack paths longer than this are not enumerated
 UNKNOWN_FIX_COST = 100.0  # person-days placeholder for a pivot whose fix is not designed yet

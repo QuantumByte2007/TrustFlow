@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from trustflow.validation.engine import Project, authorize_live, demo_runner, plan, run
-from trustflow.validation.findings import apply_to_graph, evidence_of, findings_from
-from trustflow.validation.report import findings_markdown, owner_notifications
+from trustflow.validation.domain.engine import Project, authorize_live, demo_runner, plan, run
+from trustflow.findings.domain.findings import apply_to_graph, evidence_of, findings_from
+from trustflow.findings.domain.report import findings_markdown, owner_notifications
 
 ROOT = Path(__file__).parent.parent / "fixtures" / "safeops"
 

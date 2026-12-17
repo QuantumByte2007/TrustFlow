@@ -10,12 +10,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from trustflow.graph.analysis import Analysis, analyze
-from trustflow.graph.model import Assumptions
-from trustflow.graph.rules import run_outcome, tier_rank
-from trustflow.schemas.evidence import Evidence
-from trustflow.schemas.graph import GraphSnapshot
-from trustflow.schemas.validation import RunRecord
+from trustflow.exposure.domain.analysis import Analysis, analyze
+from trustflow.exposure.domain.model import Assumptions
+from trustflow.exposure.domain.rules import run_outcome, tier_rank
+from trustflow.contracts.evidence import Evidence
+from trustflow.contracts.graph import GraphSnapshot
+from trustflow.contracts.validation import RunRecord
 
 
 

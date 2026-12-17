@@ -1,8 +1,8 @@
 """Render findings as Markdown for the team, and a short notification line per owner."""
 from __future__ import annotations
 
-from trustflow.validation.findings import Finding
-from trustflow.schemas.validation import RunRecord
+from trustflow.findings.domain.findings import Finding
+from trustflow.contracts.validation import RunRecord
 
 _BADGE = {"proven": "PROVEN", "partially-proven": "PARTIAL", "unproven": "UNPROVEN", "refuted": "REFUTED"}
 

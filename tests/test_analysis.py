@@ -4,8 +4,8 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-from trustflow.graph import Assumptions, analyze, exhaustive_min_cuts, load_snapshot, to_networkx, weighted_min_cut
-from trustflow.graph.analysis import exposure_score
+from trustflow.exposure.domain import Assumptions, analyze, exhaustive_min_cuts, load_snapshot, to_networkx, weighted_min_cut
+from trustflow.exposure.domain.analysis import exposure_score
 
 FIXTURE = Path(__file__).parent.parent / "fixtures" / "safeops" / "graph.yaml"
 BEFORE_G = Path(__file__).parent.parent / "fixtures" / "safeops" / "snapshots" / "2026-12-14T23-00Z.yaml"
@@ -102,7 +102,7 @@ def test_sensitivity_reports_instability(result):
 
 def test_raw_scan_without_crown_jewels_analyses_without_error():
     """A collector's snapshot has entry points but no declared jewels until declarations are merged in."""
-    from trustflow.schemas import GraphSnapshot
+    from trustflow.contracts import GraphSnapshot
 
     snap = GraphSnapshot.model_validate({
         "name": "raw-scan",
@@ -120,7 +120,7 @@ def test_raw_scan_without_crown_jewels_analyses_without_error():
 
 def test_parallel_edges_keep_the_most_likely_and_count_all():
     """Two findings between the same nodes (privileged AND hostPath) must not overwrite each other."""
-    from trustflow.schemas import GraphSnapshot
+    from trustflow.contracts import GraphSnapshot
 
     def edge(i, status, extra=None):
         return {"id": i, "from": {"kind": "Pod", "id": "POD"}, "to": {"kind": "Node", "id": "NODE"},

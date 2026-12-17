@@ -5,10 +5,10 @@ import pytest
 from pydantic import ValidationError
 
 from trustflow.cli import load_connections
-from trustflow.connections.policy import Action, check
-from trustflow.export.opengraph import to_opengraph
-from trustflow.graph import load_snapshot
-from trustflow.schemas import Connection, Edge, GraphSnapshot, Node, SecretFingerprint
+from trustflow.governance.domain.scope import Action, check
+from trustflow.exposure.adapters.opengraph import to_opengraph
+from trustflow.exposure.domain import load_snapshot
+from trustflow.contracts import Connection, Edge, GraphSnapshot, Node, SecretFingerprint
 
 FIX = Path(__file__).parent.parent / "fixtures" / "safeops"
 

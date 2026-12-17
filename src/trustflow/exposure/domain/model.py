@@ -15,7 +15,7 @@ from pathlib import Path
 import networkx as nx
 import yaml
 
-from trustflow.schemas.graph import GraphSnapshot
+from trustflow.contracts.graph import GraphSnapshot
 
 
 @dataclass(frozen=True)
