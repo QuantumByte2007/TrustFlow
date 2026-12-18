@@ -75,8 +75,9 @@ classDiagram
 ```
 
 The session states and the stop sequence are in [03-validation-sandbox.md](../03-validation-sandbox.md), sections 6
-and 7.3. It calls `governance.session_policy` to start and `exposure.apply_evidence` (through `EvidenceRecorded`)
-to update the graph.
+and 7.3. It calls `governance.session_policy` to start. Its verdicts reach the graph through the web layer's
+`SessionEvidence`, which turns each `holds` on a campaign path into an `exposure.EdgeProof`; the rules are in
+[03-validation-sandbox.md](../03-validation-sandbox.md), "What a session proves".
 
 ## Ports and adapters
 

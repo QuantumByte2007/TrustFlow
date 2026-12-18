@@ -312,6 +312,21 @@ the `Stream` port, so redis can replace it when sessions run on several hosts.
 MCP clients connect in the SDK's `legacy` mode (initialize handshake): with `mcp` 2.3.0 the default `auto` mode
 fails over HTTP even against the SDK's own demo server.
 
+### What a session proves
+
+Every session's log is copied out of the sandbox every 15 s while it runs, so a container that dies keeps its
+history. Each detonation becomes a finding (Findings, Sessions tab): technique, ATT&CK ids, verdict, output,
+operator, campaign and approver, with the graph edges of the same ATT&CK family.
+
+The graph shown on the dashboard is the collected snapshot with the sessions' proofs on top
+(`web/session_evidence.py`, `exposure.apply_proofs`); the snapshot file is never rewritten.
+
+| Verdict | Effect on the graph |
+| --- | --- |
+| `holds` | The matching edges **on the campaign's paths** become `validated`, with `session:<id>:<technique>` as evidence. A campaign that names no path validates nothing |
+| `blocked` | None. The technique ran as the sandbox's validator account, not as the edge's own workload, so a refusal does not show that the attacker on that edge is refused. Refuting edges waits for per-edge identities (KubeHound, phase 3) |
+| `error` | None |
+
 ## 10. Open questions
 
 | # | Question |

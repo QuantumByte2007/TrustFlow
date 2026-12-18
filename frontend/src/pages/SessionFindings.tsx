@@ -37,6 +37,7 @@ function Operator({ r }: { r: SessionResult }) {
 function ResultDetail({ r }: { r: SessionResult }) {
   const nav = useNavigate();
   const onPaths = r.edges.filter((e) => e.onCampaignPath).length;
+  const validated = r.edges.filter((e) => e.validated).length;
   return (
     <SpaceBetween size="m">
       <SpaceBetween size="s" direction="horizontal" alignItems="center">
@@ -64,9 +65,12 @@ function ResultDetail({ r }: { r: SessionResult }) {
       </Section>
       <Section title={`Graph edges of the same technique (${r.edges.length})`}>
         <Box variant="small" color="text-body-secondary">
-          Edges whose ATT&CK ids match this technique{onPaths ? `, the ${onPaths} on the campaign's paths first` : ""}.
-          The verdict does not change their status yet: it was run as the lab's validator account, not as each
-          edge's own workload.
+          Edges whose ATT&CK ids match this technique{onPaths ? `, the ${onPaths} on the campaign's paths first` : ""}.{" "}
+          {validated > 0
+            ? `This verdict validated ${validated} of them: they are on the paths the campaign set out to prove.`
+            : r.verdict === "holds"
+              ? "A holds verdict validates the matching edges on the campaign's paths: this campaign named none, so it validated none."
+              : "Only a holds verdict validates edges. Blocked and error ran as the sandbox's account, not as each edge's own workload, so they refute nothing."}
         </Box>
         {r.edges.length > 0 && (
           <Table
@@ -78,7 +82,8 @@ function ResultDetail({ r }: { r: SessionResult }) {
               { id: "edge", header: "Edge", cell: (e) => <EdgeLink id={e.edge}>{e.source} → {e.target}</EdgeLink> },
               { id: "kind", header: "Kind", cell: (e) => <Mono>{e.kind}</Mono> },
               { id: "status", header: "Status", cell: (e) => <EdgeStatusIndicator status={e.status as EdgeStatus} /> },
-              { id: "path", header: "Campaign path", cell: (e) => (e.onCampaignPath ? <Badge color="severity-high">yes</Badge> : "-") },
+              { id: "path", header: "Campaign path", cell: (e) => (e.onCampaignPath ? "yes" : "-") },
+              { id: "validated", header: "Validated here", cell: (e) => (e.validated ? <Badge color="severity-high">validated</Badge> : "-") },
             ]}
           />
         )}
@@ -132,7 +137,10 @@ export default function SessionFindings() {
           { id: "attack", header: "ATT&CK", cell: (r) => <AttackLinks ids={r.attack} /> },
           { id: "campaign", header: "Campaign", cell: (r) => r.campaignTitle },
           { id: "operator", header: "Run by", cell: (r) => <Operator r={r} /> },
-          { id: "edges", header: "Graph edges", cell: (r) => r.edges.length || "-" },
+          { id: "edges", header: "Graph edges", cell: (r) => {
+            const v = r.edges.filter((e) => e.validated).length;
+            return r.edges.length ? (v ? `${r.edges.length} (${v} validated)` : r.edges.length) : "-";
+          } },
           { id: "at", header: "When", cell: (r) => ago(r.at) },
         ]}
       />

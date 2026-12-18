@@ -16,7 +16,7 @@ import networkx as nx
 from trustflow import bootstrap
 from trustflow.contracts.connection import Connection
 from trustflow.contracts.graph import GraphSnapshot
-from trustflow.exposure.api import Analysis, Assumptions, analyze, diff, to_networkx, views
+from trustflow.exposure.api import Analysis, Assumptions, analyze, apply_proofs, diff, to_networkx, views
 from trustflow.validation.api import Project
 
 log = logging.getLogger("trustflow.web")
@@ -45,15 +45,23 @@ class ProjectState:
     history: list[dict]
     previous: PreviousSnapshot | None
     project: Project | None             # None when the folder holds no validation project (team, playbook)
+    session_changes: tuple[str, ...] = ()   # edges the validation sessions proved (web/session_evidence.py)
 
     @property
     def project_dir(self) -> Path:
         return self.graph_path.parent
 
 
-def load_state(graph_path: Path, connections_path: Path, snapshots_dir: Path, a: Assumptions) -> ProjectState:
+def load_state(graph_path: Path, connections_path: Path, snapshots_dir: Path, a: Assumptions,
+               overlay=None) -> ProjectState:
     snap = bootstrap.snapshots.load(graph_path)
     res = analyze(snap, a)
+    session_changes: list[str] = []
+    if overlay is not None:             # session verdicts on top of the collected graph; the file is not rewritten
+        proofs = overlay.proofs(snap, to_networkx(snap, a), res)
+        if proofs:
+            snap, session_changes = apply_proofs(snap, proofs)
+            res = analyze(snap, a)
     hist = views.history(bootstrap.snapshots.history(snapshots_dir), a)
     previous = None
     earlier = [h for h in hist if h["takenAt"] < snap.taken_at]
@@ -70,14 +78,15 @@ def load_state(graph_path: Path, connections_path: Path, snapshots_dir: Path, a:
         log.warning("validation project in %s not loaded: %s", graph_path.parent, exc)
     return ProjectState(graph_path=graph_path, snapshot=snap, connections=bootstrap.load_connections(connections_path),
                         assumptions=a, analysis=res, graph=to_networkx(snap, a), history=hist, previous=previous,
-                        project=project)
+                        project=project, session_changes=tuple(session_changes))
 
 
 class Workspace:
     """Hands out the current ProjectState, reloading it when a watched file changed since the last load."""
 
     def __init__(self, graph_path: str | Path, connections_path: str | Path, snapshots_dir: str | Path | None = None,
-                 assumptions: Assumptions | None = None):
+                 assumptions: Assumptions | None = None, overlay=None):
+        self.overlay = overlay          # SessionEvidence, when validation sessions are switched on
         self.graph_path = Path(graph_path)
         self.connections_path = Path(connections_path)
         self.snapshots_dir = Path(snapshots_dir) if snapshots_dir else self.graph_path.parent / "snapshots"
@@ -104,7 +113,7 @@ class Workspace:
         return self._state
 
     def _load(self) -> ProjectState:
-        return load_state(self.graph_path, self.connections_path, self.snapshots_dir, self.assumptions)
+        return load_state(self.graph_path, self.connections_path, self.snapshots_dir, self.assumptions, self.overlay)
 
     def _watched(self) -> list[Path]:
         files = [self.graph_path, self.connections_path, *sorted(self.graph_path.parent.glob("*.yaml"))]
@@ -120,4 +129,9 @@ class Workspace:
                 out.append((str(f), st.st_mtime_ns, st.st_size))
             except OSError:
                 out.append((str(f), None, None))
+        if self.overlay is not None:
+            try:
+                out.append(("sessions", self.overlay.stamp()))
+            except Exception:
+                pass
         return tuple(out)

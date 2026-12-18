@@ -239,6 +239,9 @@ class SessionService:
                 copied += 1
         return copied
 
+    def log_stamp(self) -> tuple:
+        return self.repo.stamp()
+
     def results(self, session_id: str):
         """What the session found so far, from its saved event log (see record_events and stop)."""
         from trustflow.validation.domain.session_results import technique_results

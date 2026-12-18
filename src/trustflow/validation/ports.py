@@ -88,6 +88,8 @@ class SessionRepository(Protocol):
 
     def events(self, session_id: str) -> str: ...
 
+    def stamp(self) -> tuple: ...                                  # changes when any saved log changes
+
     def save_secret(self, session_id: str, name: str, value: str) -> None: ...
 
 

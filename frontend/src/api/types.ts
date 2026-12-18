@@ -179,7 +179,7 @@ export interface AgentStatus {
 
 export interface SessionEdgeMatch {
   edge: string; source: string; target: string; kind: string; status: string; attack: string[];
-  onCampaignPath: boolean;
+  onCampaignPath: boolean; validated: boolean;
 }
 
 export interface SessionResult {

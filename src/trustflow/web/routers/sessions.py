@@ -15,6 +15,7 @@ from trustflow.validation.api import NotAllowed
 from trustflow.web.dto import Timestamp
 from trustflow.web.routers.deps import state
 from trustflow.web.security import current_member, services, websocket_member
+from trustflow.web.session_evidence import proven_edges
 from trustflow.web.workspace import ProjectState
 
 router = APIRouter(tags=["sessions"])
@@ -131,6 +132,7 @@ class EdgeMatchDto(_Camel):
     status: str
     attack: list[str]
     on_campaign_path: bool
+    validated: bool = False          # this verdict validated the edge (holds, on a campaign path)
 
 
 class SessionResultDto(_Camel):
@@ -169,9 +171,10 @@ def session_findings(request: Request, me: Me, s: State):
             title, paths, approver = sess.campaign_id, [], None
         for r in reversed(results):
             edges = views.edges_for_attack(s.snapshot, s.graph, s.analysis, r.attack, paths)
+            proven = set(proven_edges(r, paths, s.snapshot, s.graph, s.analysis))
             out.append(SessionResultDto(
                 session_id=sess.id, seq=r.seq, technique=r.technique, attack=r.attack, verdict=r.verdict,
                 summary=r.summary, output=r.output, at=r.at, campaign_id=sess.campaign_id, campaign_title=title,
                 mode=sess.mode, operator=sess.operator, started_by=sess.started_by, approved_by=approver,
-                session_state=sess.state, edges=[EdgeMatchDto(**e.__dict__) for e in edges]))
+                session_state=sess.state, edges=[EdgeMatchDto(**e.__dict__, validated=e.edge in proven) for e in edges]))
     return out

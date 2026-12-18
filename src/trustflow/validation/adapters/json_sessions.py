@@ -41,6 +41,17 @@ class JsonSessionRepository:
     def save_events(self, session_id: str, jsonl: str) -> None:
         (self._dir(session_id) / "events.jsonl").write_text(jsonl, encoding="utf-8")
 
+    def stamp(self) -> tuple:
+        """Changes whenever a session's saved log does: one stat() per session."""
+        out = []
+        for p in sorted(self.folder.glob("s-*/events.jsonl")):
+            try:
+                st = p.stat()
+                out.append((p.parent.name, st.st_mtime_ns, st.st_size))
+            except OSError:
+                pass
+        return tuple(out)
+
     def events(self, session_id: str) -> str:
         p = self.folder / session_id / "events.jsonl"
         return p.read_text(encoding="utf-8") if _ID.match(session_id) and p.exists() else ""

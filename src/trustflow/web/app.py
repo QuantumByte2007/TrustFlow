@@ -22,6 +22,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from trustflow.web.routers import auth, campaigns, details, exposure, findings, governance, sessions, validation
 from trustflow.web.security import CookieSigner
 from trustflow.web.terminal import TerminalHub
+from trustflow.web.session_evidence import SessionEvidence
 from trustflow.web.workspace import Workspace
 
 UI = Path(__file__).parent / "ui"
@@ -45,7 +46,8 @@ def create_app(graph_path: str, connections_path: str, snapshots_dir: str | None
             task.cancel()
 
     app = FastAPI(title="TrustFlow", version="0.1.0.dev0", lifespan=lifespan)
-    app.state.workspace = Workspace(graph_path, connections_path, snapshots_dir)
+    overlay = SessionEvidence(validation_services) if validation_services else None
+    app.state.workspace = Workspace(graph_path, connections_path, snapshots_dir, overlay=overlay)
     app.state.validation = validation_services
     if validation_services:
         app.state.cookies = CookieSigner(validation_services.cookie_secret)
