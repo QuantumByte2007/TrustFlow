@@ -173,6 +173,6 @@ export interface Session {
 }
 
 export interface AgentStatus {
-  sessionId: string; state: "running" | "finished" | "cancelled" | "failed"; steps: number;
+  sessionId: string; state: "running" | "finished" | "cancelled" | "failed" | "lost"; steps: number;
   verdicts: Record<string, string>; detail: string;
 }

@@ -29,7 +29,7 @@ class AgentRun(_M):
 
 class AgentStatus(_M):
     session_id: str = Field(alias="sessionId")
-    state: str = Field(description="running | finished | cancelled | failed")
+    state: str = Field(description="running | finished | cancelled | failed | lost")
     steps: int = 0
     verdicts: dict[str, str] = Field(default_factory=dict, description="technique -> holds | blocked | error")
     detail: str = ""

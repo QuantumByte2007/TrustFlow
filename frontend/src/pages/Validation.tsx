@@ -73,7 +73,10 @@ function CampaignDetail({ c, onChanged }: { c: Campaign; onChanged: () => void }
   };
 
   const canApprove = auth.can("approver") && c.requestedBy !== me && c.status === "requested" && !expired;
-  const canStart = auth.can("validator") && c.status === "approved" && !c.approvalProblems.length && !expired;
+  // one session per campaign: if one runs, open it instead of starting another
+  const sessions = useApi<Session[]>(auth.me ? "/api/sessions" : null);
+  const running = (sessions.data ?? []).find((s) => s.campaignId === c.id && ACTIVE.has(s.state));
+  const canStart = auth.can("validator") && c.status === "approved" && !c.approvalProblems.length && !expired && !running;
 
   return (
     <SpaceBetween size="m">
@@ -87,6 +90,11 @@ function CampaignDetail({ c, onChanged }: { c: Campaign; onChanged: () => void }
             const s = await api.post<Session>("/api/sessions", { campaignId: c.id });
             nav("/validation/sessions", { state: { open: s.id } });
           }, "Session started")}>Start session</Button>
+        )}
+        {running && (
+          <Button variant="primary" onClick={() => nav("/validation/sessions", { state: { open: running.id } })}>
+            Open session
+          </Button>
         )}
         {canApprove && (
           <Button variant={canStart ? "normal" : "primary"} loading={busy === "approve"}
@@ -186,9 +194,9 @@ export function Campaigns() {
 
 // ---- sessions -------------------------------------------------------------------------------------------------------
 
-const AGENT_STATE: Record<AgentStatus["state"], ["in-progress" | "success" | "stopped" | "error", string]> = {
+const AGENT_STATE: Record<AgentStatus["state"], ["in-progress" | "success" | "stopped" | "error" | "warning", string]> = {
   running: ["in-progress", "Agent running"], finished: ["success", "Agent finished"],
-  cancelled: ["stopped", "Agent stopped"], failed: ["error", "Agent failed"],
+  cancelled: ["stopped", "Agent stopped"], failed: ["error", "Agent failed"], lost: ["warning", "Agent lost"],
 };
 
 function AgentProgress({ agent }: { agent: AgentStatus }) {

@@ -103,11 +103,20 @@ class SessionService:
 
     def with_agent(self, s: Session) -> Session:
         """A running agentic session, with its agent's live progress (not saved: the runtime holds it)."""
-        if self.agents and s.mode == SessionMode.agentic.value and s.state == SessionState.ready.value:
-            try:
-                s.agent = self.agents.status(s.id) or s.agent
-            except Exception:
-                pass
+        if not (self.agents and s.mode == SessionMode.agentic.value and s.state == SessionState.ready.value):
+            return s
+        try:
+            status = self.agents.status(s.id)
+        except Exception:
+            return s                                   # the runtime is down: show what was last known
+        if status is None and s.agent and s.agent.state == "running":
+            # the runtime restarted and forgot this session: the agent is not coming back
+            status = s.agent.model_copy(update={"state": "lost", "detail": "the agent runtime no longer runs this "
+                                                "session (restarted?): stop the session to clean up"})
+        if status is not None and status != s.agent:
+            s.agent = status
+            if status.state != "running":
+                self.repo.save(s)                      # keep the final word once the runtime forgets it
         return s
 
     def _roles(self, member_id: str) -> set[str]:

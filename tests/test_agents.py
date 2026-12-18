@@ -329,3 +329,16 @@ def test_without_an_agent_runtime_the_session_says_why(agentic_world):
     w["sessions"].stop(s.id, "technician")
     s2 = w["sessions"].start(w["campaign"].id, "technician")
     assert "no agent runtime is configured" in s2.error
+
+
+def test_an_agent_the_runtime_forgot_is_shown_lost_and_finished_ones_are_kept(agentic_world):
+    w = agentic_world
+    s = w["sessions"].start(w["campaign"].id, "technician")
+    w["launcher"].status = lambda sid: AgentStatus(session_id=sid, state="finished", steps=3, verdicts={PRIV: "holds"})
+    assert w["sessions"].with_agent(w["sessions"].session(s.id)).agent.state == "finished"
+    assert w["sessions"].session(s.id).agent.state == "finished"           # saved: survives a runtime restart
+
+    s2 = w["sessions"].start(_approved(w["gov"], SessionMode.agentic).id, "technician")
+    w["launcher"].status = lambda sid: None                                 # the runtime restarted
+    lost = w["sessions"].with_agent(w["sessions"].session(s2.id)).agent
+    assert lost.state == "lost" and "stop the session" in lost.detail
