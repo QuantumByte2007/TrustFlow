@@ -1,0 +1,38 @@
+{
+  "choke": null,
+  "crownJewel": {
+    "owner": "platform-queue",
+    "value": "medium"
+  },
+  "entry": null,
+  "evidence": [],
+  "fix": null,
+  "id": "BOOKINGS",
+  "incoming": [
+    {
+      "id": "e29",
+      "kind": "CANCEL_VIA_PUBLIC_API",
+      "likelihood": 0.9,
+      "node": {
+        "id": "CAP_IDS",
+        "kind": "Credential",
+        "name": "Ticket ids and booking tokens in nginx access logs (31-day retention)"
+      },
+      "status": "static"
+    }
+  ],
+  "kind": "CrownJewel",
+  "name": "Citizens' tickets and appointments (all tenants)",
+  "outgoing": [],
+  "paths": [
+    {
+      "entry": "POD_ANY",
+      "jewel": "BOOKINGS",
+      "key": "POD_ANY>LOKI>CAP_IDS>BOOKINGS",
+      "label": "G",
+      "likelihood": 0.6561,
+      "tier": "Attend"
+    }
+  ],
+  "role": "jewel"
+}

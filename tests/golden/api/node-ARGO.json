@@ -1,0 +1,97 @@
+{
+  "choke": {
+    "effort": "S",
+    "fix": "Scoped AppProjects; targetRevision on a protected branch; required review on infra/gitops",
+    "name": "Argo CD project: default",
+    "node": "ARGO",
+    "pairsCut": 3,
+    "pathsThrough": 4
+  },
+  "crownJewel": null,
+  "entry": null,
+  "evidence": [],
+  "fix": {
+    "deltaExposure": 3.1089,
+    "effort": "S",
+    "fix": "Scoped AppProjects; targetRevision on a protected branch; required review on infra/gitops",
+    "inCut": false,
+    "name": "Argo CD project: default",
+    "node": "ARGO",
+    "pairsCut": 3
+  },
+  "id": "ARGO",
+  "incoming": [
+    {
+      "id": "e08",
+      "kind": "AUTO_SYNC HEAD",
+      "likelihood": 0.9,
+      "node": {
+        "id": "GIT",
+        "kind": "External",
+        "name": "Repo write access (push / merged PR)"
+      },
+      "status": "static"
+    }
+  ],
+  "kind": "GitOpsController",
+  "name": "Argo CD project: default",
+  "outgoing": [
+    {
+      "id": "e09",
+      "kind": "CREATE_POD",
+      "likelihood": 0.9,
+      "node": {
+        "id": "PRIV_POD",
+        "kind": "Pod",
+        "name": "Privileged pod ns observability (PSA privileged)"
+      },
+      "status": "static"
+    },
+    {
+      "id": "e20",
+      "kind": "CREATE_POD_AS_SA",
+      "likelihood": 0.9,
+      "node": {
+        "id": "DBSETUP_SA",
+        "kind": "ServiceAccount",
+        "name": "SA db-setup/db-setup"
+      },
+      "status": "static"
+    }
+  ],
+  "paths": [
+    {
+      "entry": "GIT",
+      "jewel": "KC_TIKO",
+      "key": "GIT>ARGO>PRIV_POD>NODE>TIKO_SECRETS>PLATFORM_CS>KC_TIKO",
+      "label": "B.1",
+      "likelihood": 0.5314,
+      "tier": "Attend"
+    },
+    {
+      "entry": "GIT",
+      "jewel": "SES",
+      "key": "GIT>ARGO>PRIV_POD>NODE>TIKO_SECRETS>CTX_KEY>ORG_SVC>SES",
+      "label": "B.2",
+      "likelihood": 0.4783,
+      "tier": "Attend"
+    },
+    {
+      "entry": "GIT",
+      "jewel": "TENANT_DATA",
+      "key": "GIT>ARGO>DBSETUP_SA>IAM_DBSETUP>RDS_MASTER>RDS>TENANT_DATA",
+      "label": "D",
+      "likelihood": 0.2657,
+      "tier": "Attend"
+    },
+    {
+      "entry": "GIT",
+      "jewel": "TENANT_DATA",
+      "key": "GIT>ARGO>PRIV_POD>NODE>TIKO_SECRETS>DB_CREDS>RDS>TENANT_DATA",
+      "label": "B.3",
+      "likelihood": 0.2391,
+      "tier": "Attend"
+    }
+  ],
+  "role": "pivot"
+}

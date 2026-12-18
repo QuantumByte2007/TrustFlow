@@ -1,0 +1,284 @@
+import Alert from "@cloudscape-design/components/alert";
+import Badge from "@cloudscape-design/components/badge";
+import Box from "@cloudscape-design/components/box";
+import Button from "@cloudscape-design/components/button";
+import Header from "@cloudscape-design/components/header";
+import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
+import Modal from "@cloudscape-design/components/modal";
+import SpaceBetween from "@cloudscape-design/components/space-between";
+import Table from "@cloudscape-design/components/table";
+import Textarea from "@cloudscape-design/components/textarea";
+import FormField from "@cloudscape-design/components/form-field";
+import { useEffect, useState, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { api } from "../api/client";
+import type { Campaign, Session } from "../api/types";
+import { useApi } from "../api/useApi";
+import { errorText, useAuth, useFlash, usePanel } from "../app/context";
+import { Section } from "../components/details/common";
+import { CampaignStatus, Mono, SessionStateStatus, when, ago } from "../components/format";
+import { Empty, Info } from "../components/page";
+import Terminal from "../components/Terminal";
+
+const ACTIVE = new Set(["provisioning", "ready", "stopping", "cleaning_up"]);
+
+/** Login gate for the validation pages. */
+export function NeedsLogin({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  const nav = useNavigate();
+  if (!auth.enabled) {
+    return (
+      <Alert type="info" header="Validation sessions are not switched on for this server">
+        Start it with <code>trustflow serve … --team --users --state --key --sandbox</code> to request campaigns,
+        approve them and run sandbox sessions. See lab/sandbox/README.md.
+      </Alert>
+    );
+  }
+  if (!auth.ready) return null;
+  if (!auth.me) {
+    return (
+      <Alert type="info" header="Sign in to see campaigns and sessions"
+             action={<Button onClick={() => nav("/login", { state: { from: location.pathname } })}>Sign in</Button>}>
+        Campaigns and sessions are tied to who requests, approves and runs them.
+      </Alert>
+    );
+  }
+  return <>{children}</>;
+}
+
+// ---- campaigns ----------------------------------------------------------------------------------------------------
+
+function CampaignDetail({ c, onChanged }: { c: Campaign; onChanged: () => void }) {
+  const auth = useAuth();
+  const flash = useFlash();
+  const nav = useNavigate();
+  const [busy, setBusy] = useState("");
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const me = auth.me?.member;
+  const expired = new Date(c.expiresAt).getTime() <= Date.now();
+
+  const act = async (what: string, run: () => Promise<unknown>, ok: string) => {
+    setBusy(what);
+    try {
+      await run();
+      flash.push({ type: "success", content: ok });
+      onChanged();
+    } catch (e) {
+      flash.push({ type: "error", header: `Could not ${what}`, content: errorText(e) });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const canApprove = auth.can("approver") && c.requestedBy !== me && c.status === "requested" && !expired;
+  const canStart = auth.can("validator") && c.status === "approved" && !c.approvalProblems.length && !expired;
+
+  return (
+    <SpaceBetween size="m">
+      {c.approvalProblems.length > 0 && (
+        <Alert type="warning" header="The approval no longer holds">{c.approvalProblems.join("; ")}</Alert>
+      )}
+      {expired && <Alert type="info">This campaign expired {when(c.expiresAt)}.</Alert>}
+      <SpaceBetween size="xs" direction="horizontal">
+        {canStart && (
+          <Button variant="primary" loading={busy === "start a session"} onClick={() => act("start a session", async () => {
+            const s = await api.post<Session>("/api/sessions", { campaignId: c.id });
+            nav("/validation/sessions", { state: { open: s.id } });
+          }, "Session started")}>Start session</Button>
+        )}
+        {canApprove && (
+          <Button variant={canStart ? "normal" : "primary"} loading={busy === "approve"}
+                  onClick={() => act("approve", () => api.post(`/api/campaigns/${c.id}/approve`), `Campaign ${c.id} approved`)}>
+            Approve
+          </Button>
+        )}
+        {canApprove && <Button onClick={() => setRejecting(true)}>Reject</Button>}
+      </SpaceBetween>
+      {c.status === "requested" && c.requestedBy === me && (
+        <Box variant="small" color="text-body-secondary">You requested this campaign: another approver has to approve it.</Box>
+      )}
+      <KeyValuePairs columns={2} items={[
+        { label: "Status", value: <CampaignStatus status={c.status} problems={c.approvalProblems} expiresAt={c.expiresAt} /> },
+        { label: "Mode", value: c.mode === "agentic" ? <Badge color="blue">agentic</Badge> : <Badge>manual</Badge> },
+        { label: "Live", value: c.live ? <Badge color="severity-high">live</Badge> : "read-only" },
+        { label: "Connection", value: <Mono>{c.connectionId}</Mono> },
+        { label: "Requested by", value: `${c.requestedBy}, ${when(c.requestedAt)}` },
+        { label: "Expires", value: when(c.expiresAt) },
+        ...(c.approval ? [{ label: "Approved by", value: `${c.approval.approver}, ${when(c.approval.at)}` },
+          { label: "Signature key", value: <Mono>{c.approval.keyId}</Mono> }] : []),
+        ...(c.rejection ? [{ label: "Rejected by", value: `${c.rejection.by}: ${c.rejection.reason || "no reason given"}` }] : []),
+      ]} />
+      <Section title={`Techniques (${c.techniques.length})`}>
+        {c.techniques.length ? <ul className="tf-evidence">{c.techniques.map((t) => <li key={t}><Mono>{t}</Mono></li>)}</ul>
+          : <Box color="text-status-inactive">None: read-only checks only</Box>}
+      </Section>
+      {c.paths.length > 0 && <Section title="Paths it sets out to prove"><Box>{c.paths.join(", ")}</Box></Section>}
+
+      <Modal
+        visible={rejecting}
+        onDismiss={() => setRejecting(false)}
+        header={`Reject ${c.title}`}
+        footer={<Box float="right"><SpaceBetween size="xs" direction="horizontal">
+          <Button variant="link" onClick={() => setRejecting(false)}>Cancel</Button>
+          <Button variant="primary" loading={busy === "reject"} onClick={async () => {
+            await act("reject", () => api.post(`/api/campaigns/${c.id}/reject`, { reason }), `Campaign ${c.id} rejected`);
+            setRejecting(false);
+          }}>Reject</Button>
+        </SpaceBetween></Box>}
+      >
+        <FormField label="Reason" description="The requester sees it.">
+          <Textarea value={reason} onChange={(e) => setReason(e.detail.value)} />
+        </FormField>
+      </Modal>
+    </SpaceBetween>
+  );
+}
+
+export function Campaigns() {
+  const auth = useAuth();
+  const q = useApi<Campaign[]>(auth.me ? "/api/campaigns" : null, 5000);
+  const { show } = usePanel();
+  const nav = useNavigate();
+  const [selected, setSelected] = useState<Campaign[]>([]);
+  const items = [...(q.data ?? [])].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
+  const open = (c: Campaign) => {
+    setSelected([c]);
+    show({ type: "custom", title: c.title, key: `${c.id}-${c.status}-${c.approvalProblems.length}`, body: <CampaignDetail c={c} onChanged={q.reload} /> });
+  };
+  return (
+    <NeedsLogin>
+      <Table
+        variant="full-page"
+        loading={q.loading && !q.data}
+        items={items}
+        trackBy="id"
+        selectionType="single"
+        selectedItems={selected}
+        onSelectionChange={(e) => e.detail.selectedItems[0] && open(e.detail.selectedItems[0])}
+        onRowClick={(e) => open(e.detail.item)}
+        empty={<Empty title="No campaigns">Request one to test attack paths in a sandbox.</Empty>}
+        header={<Header
+          variant="awsui-h1-sticky"
+          counter={q.data ? `(${q.data.length})` : undefined}
+          info={<Info title="Campaigns">
+            <p>A campaign says what may be tested, where and how: the connection, the techniques, manual or agentic,
+              live or read-only, and until when.</p>
+            <p>A validator requests it; a <b>different</b> human approver approves it. The approval is signed: changing
+              the campaign afterwards voids it. Each session started from it runs in its own disposable sandbox.</p>
+          </Info>}
+          actions={auth.can("validator") && <Button variant="primary" onClick={() => nav("/validation/campaigns/new")}>Request campaign</Button>}
+        >Campaigns</Header>}
+        columnDefinitions={[
+          { id: "title", header: "Campaign", cell: (c) => <b>{c.title}</b> },
+          { id: "status", header: "Status", cell: (c) => <CampaignStatus status={c.status} problems={c.approvalProblems} expiresAt={c.expiresAt} /> },
+          { id: "mode", header: "Mode", cell: (c) => (c.mode === "agentic" ? <Badge color="blue">agentic</Badge> : <Badge>manual</Badge>) },
+          { id: "live", header: "Live", cell: (c) => (c.live ? "Yes" : "No") },
+          { id: "techniques", header: "Techniques", cell: (c) => c.techniques.length },
+          { id: "by", header: "Requested by", cell: (c) => c.requestedBy },
+          { id: "expires", header: "Expires", cell: (c) => when(c.expiresAt) },
+        ]}
+      />
+    </NeedsLogin>
+  );
+}
+
+// ---- sessions -------------------------------------------------------------------------------------------------------
+
+function SessionDetail({ s, onChanged }: { s: Session; onChanged: () => void }) {
+  const flash = useFlash();
+  const [stopping, setStopping] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const stop = async () => {
+    setStopping(true);
+    try {
+      await api.post(`/api/sessions/${s.id}/stop`);
+      flash.push({ type: "success", content: `Session ${s.id} stopped and cleaned up` });
+      onChanged();
+    } catch (e) {
+      flash.push({ type: "error", header: "Could not stop the session", content: errorText(e) });
+    } finally {
+      setStopping(false);
+      setConfirm(false);
+    }
+  };
+  return (
+    <SpaceBetween size="m">
+      <SpaceBetween size="m" direction="horizontal" alignItems="center">
+        <SessionStateStatus state={s.state} />
+        <Box variant="small">{s.mode} · operator <b>{s.operator}</b> · started by {s.startedBy}</Box>
+        {s.mcpUrl && <Box variant="small">MCP <Mono>{s.mcpUrl}</Mono></Box>}
+        {ACTIVE.has(s.state) && <Button iconName="close" loading={stopping} onClick={() => setConfirm(true)}>Stop</Button>}
+      </SpaceBetween>
+      {s.error && <Alert type="error" header="The session failed">{s.error}</Alert>}
+      {s.leftovers.length > 0 && <Alert type="warning" header="Cleanup left something behind">{s.leftovers.join(", ")}</Alert>}
+      {s.state !== "failed" && <Terminal sessionId={s.id} height={320} />}
+      <Modal
+        visible={confirm}
+        onDismiss={() => setConfirm(false)}
+        header="Stop this session?"
+        footer={<Box float="right"><SpaceBetween size="xs" direction="horizontal">
+          <Button variant="link" onClick={() => setConfirm(false)}>Cancel</Button>
+          <Button variant="primary" loading={stopping} onClick={stop}>Stop and clean up</Button>
+        </SpaceBetween></Box>}
+      >
+        Everything the session created in the cluster is removed, then the sandbox is deleted. A running technique is
+        interrupted.
+      </Modal>
+    </SpaceBetween>
+  );
+}
+
+export function Sessions() {
+  const auth = useAuth();
+  const q = useApi<Session[]>(auth.me ? "/api/sessions" : null, 3000);
+  const { show } = usePanel();
+  const [selected, setSelected] = useState<Session[]>([]);
+  const [opened, setOpened] = useState<string | null>(null);
+  const items = [...(q.data ?? [])].sort((a, b) => b.id.localeCompare(a.id));
+  const open = (s: Session) => {
+    setSelected([s]);
+    show({ type: "custom", title: `Session ${s.id}`, key: `${s.id}-${s.state}`, position: "bottom", body: <SessionDetail s={s} onChanged={q.reload} /> });
+  };
+  // a session just started from a campaign opens straight away
+  const want = (useLocation().state as { open?: string } | null)?.open;
+  useEffect(() => {
+    if (!want || want === opened || !q.data) return;
+    const s = q.data.find((x) => x.id === want);
+    if (s) { setOpened(want); open(s); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [want, opened, q.data]);
+  return (
+    <NeedsLogin>
+      <Table
+        variant="full-page"
+        loading={q.loading && !q.data}
+        items={items}
+        trackBy="id"
+        selectionType="single"
+        selectedItems={selected}
+        onSelectionChange={(e) => e.detail.selectedItems[0] && open(e.detail.selectedItems[0])}
+        onRowClick={(e) => open(e.detail.item)}
+        empty={<Empty title="No sessions">Start one from an approved campaign.</Empty>}
+        header={<Header
+          variant="awsui-h1-sticky"
+          counter={q.data ? `(${q.data.filter((s) => ACTIVE.has(s.state)).length} active)` : undefined}
+          info={<Info title="Sessions">
+            <p>Each session runs in its own disposable sandbox with a signed policy: only the campaign's techniques,
+              only its connection, only until it expires.</p>
+            <p><b>Manual</b>: the operator types console commands such as <code>launch T1611 --live</code>.
+              <b> Agentic</b>: the agent works; everyone watches the live log and anyone may press Stop.</p>
+          </Info>}
+        >Sessions</Header>}
+        columnDefinitions={[
+          { id: "id", header: "Session", cell: (s) => <Mono>{s.id}</Mono> },
+          { id: "state", header: "State", cell: (s) => <SessionStateStatus state={s.state} /> },
+          { id: "campaign", header: "Campaign", cell: (s) => <Mono>{s.campaignId}</Mono> },
+          { id: "mode", header: "Mode", cell: (s) => s.mode },
+          { id: "operator", header: "Operator", cell: (s) => s.operator },
+          { id: "started", header: "Started", cell: (s) => ago(s.history[0]?.at) },
+        ]}
+      />
+    </NeedsLogin>
+  );
+}

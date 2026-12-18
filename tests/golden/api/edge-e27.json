@@ -1,0 +1,71 @@
+{
+  "attack": [
+    "T1213"
+  ],
+  "checks": [
+    {
+      "id": "G",
+      "mode": "live",
+      "title": "Any pod to Loki to cancel tickets and bookings"
+    }
+  ],
+  "controls": [],
+  "detected": "untested",
+  "difficulty": 1.0,
+  "evidence": [
+    "infra/gitops/observability/values/loki.yaml:10 (auth_enabled: false)",
+    "infra/gitops/observability/values/loki.yaml:73 (gateway disabled)",
+    "no NetworkPolicy under infra/gitops/observability"
+  ],
+  "firstSeen": "2026-12-14T21:32:00+00:00",
+  "fixes": [
+    {
+      "deltaExposure": 1.9683,
+      "effort": "M",
+      "fix": "Auth on Loki (gateway) and a NetworkPolicy limiting port 3100 to Alloy and Grafana",
+      "inCut": false,
+      "name": "Loki (auth_enabled false, no NetworkPolicy in observability)",
+      "node": "LOKI",
+      "pairsCut": 1
+    }
+  ],
+  "id": "e27",
+  "intended": false,
+  "kind": "NO_NETPOL QUERY 3100",
+  "likelihood": 0.9,
+  "parallel": [],
+  "paths": [
+    {
+      "entry": "POD_ANY",
+      "jewel": "BOOKINGS",
+      "key": "POD_ANY>LOKI>CAP_IDS>BOOKINGS",
+      "label": "G",
+      "likelihood": 0.6561,
+      "tier": "Attend"
+    }
+  ],
+  "precondition": null,
+  "preconditionLikelihood": null,
+  "producer": "manual/safeops-review-2026-12-14",
+  "source": {
+    "id": "POD_ANY",
+    "kind": "Pod",
+    "name": "Any compromised pod (any namespace)"
+  },
+  "status": "static",
+  "target": {
+    "id": "LOKI",
+    "kind": "LogStore",
+    "name": "Loki (auth_enabled false, no NetworkPolicy in observability)"
+  },
+  "verdicts": [
+    {
+      "at": "2026-12-15T08:02:33.388356Z",
+      "checkId": "G",
+      "label": "G-1 any pod -> Loki without credentials",
+      "runId": "run-20261215T080233Z",
+      "strength": "exercised",
+      "verdict": "holds"
+    }
+  ]
+}

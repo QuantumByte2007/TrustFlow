@@ -34,6 +34,11 @@ CASES = {
     "playbook": ("GET", "/api/playbook", None),
     "validation-plan-G-live": ("GET", "/api/validation/plan?operator=faik&connection=sandbox-eks&path=G&live=true", None),
     "findings": ("GET", "/api/findings", None),
+    "project": ("GET", "/api/project", None),
+    "node-ARGO": ("GET", "/api/graph/nodes/ARGO", None),
+    "node-BOOKINGS": ("GET", "/api/graph/nodes/BOOKINGS", None),
+    "edge-e27": ("GET", "/api/graph/edges/e27", None),
+    "edge-e01": ("GET", "/api/graph/edges/e01", None),
     "scope-check-denied": ("POST", "/api/scope/check", {
         "connectionId": "sandbox-eks", "operation": "validate", "namespace": "kube-system",
         "technique": "k8s.privilege-escalation.privileged-pod"}),

@@ -91,6 +91,7 @@ class SensitivityDto(Dto):
 
 
 class HopDto(Dto):
+    edge: str
     from_: str = Field(alias="from")
     to: str
     kind: str
@@ -102,6 +103,8 @@ class HopDto(Dto):
 
 
 class PathDto(Dto):
+    key: str                 # node ids joined by ">": the path's id within a snapshot
+    label: str               # the review's label, else P1, P2, ...
     nodes: list[str]
     names: list[str]
     likelihood: float
@@ -241,3 +244,102 @@ class PlanDto(Dto):
 class FindingsDto(Dto):
     runs: list[str]
     latest: dict[str, Any] | None
+
+
+# ---- detail panels ----------------------------------------------------------------------------------------
+
+class PathRefDto(Dto):
+    key: str
+    label: str
+    tier: str
+    likelihood: float
+    entry: str
+    jewel: str
+
+
+class EndDto(Dto):
+    id: str
+    name: str
+    kind: str
+
+
+class NodeFixDto(Dto):
+    node: str
+    name: str
+    fix: str | None
+    effort: str | None
+    in_cut: bool
+    pairs_cut: int
+    delta_exposure: float | None
+
+
+class VerdictDto(Dto):
+    """One validation step that exercised the edge."""
+    run_id: str
+    check_id: str
+    label: str
+    verdict: str
+    strength: str | None
+    at: str | None
+
+
+class CheckRefDto(Dto):
+    id: str
+    title: str
+    mode: str
+
+
+class EdgeDetailDto(Dto):
+    id: str
+    kind: str
+    producer: str
+    source: EndDto
+    target: EndDto
+    status: str
+    detected: str
+    likelihood: float
+    difficulty: float
+    precondition: str | None
+    precondition_likelihood: float | None
+    attack: list[str]
+    controls: list[str]
+    evidence: list[str]
+    first_seen: Timestamp
+    intended: bool
+    parallel: list[str]
+    paths: list[PathRefDto]
+    fixes: list[NodeFixDto]
+    verdicts: list[VerdictDto]
+    checks: list[CheckRefDto]
+
+
+class EdgeRefDto(Dto):
+    id: str
+    kind: str
+    status: str
+    likelihood: float
+    node: EndDto
+
+
+class NodeDetailDto(Dto):
+    id: str
+    kind: str
+    name: str
+    role: str
+    entry: dict | None
+    crown_jewel: dict | None
+    evidence: list[str]
+    fix: NodeFixDto | None
+    choke: ChokePointDto | None
+    incoming: list[EdgeRefDto]
+    outgoing: list[EdgeRefDto]
+    paths: list[PathRefDto]
+
+
+class ProjectInfoDto(Dto):
+    """What the UI shell needs: which project, what is switched on."""
+    name: str
+    snapshot: str
+    taken_at: Timestamp
+    validation: bool
+    sessions: bool

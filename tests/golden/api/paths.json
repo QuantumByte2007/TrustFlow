@@ -3,6 +3,7 @@
     "hops": [
       {
         "attack": [],
+        "edge": "e04",
         "evidence": [
           "backend/organization-service/.../signup/SignupController.java:59"
         ],
@@ -15,6 +16,7 @@
       },
       {
         "attack": [],
+        "edge": "e05",
         "evidence": [
           "backend/organization-service/.../billing/provider/StripePaymentProvider.java:34",
           "infra/gitops/apps/tiko/overlays/prod/configmap-prod.yaml:47"
@@ -27,6 +29,8 @@
         "to": "ORG_ADMIN"
       }
     ],
+    "key": "INTERNET>SIGNUP>ORG_ADMIN",
+    "label": "F1",
     "labels": [
       "F1"
     ],
@@ -50,6 +54,7 @@
         "attack": [
           "T1213"
         ],
+        "edge": "e27",
         "evidence": [
           "infra/gitops/observability/values/loki.yaml:10 (auth_enabled: false)",
           "infra/gitops/observability/values/loki.yaml:73 (gateway disabled)",
@@ -66,6 +71,7 @@
         "attack": [
           "T1552"
         ],
+        "edge": "e28",
         "evidence": [
           "frontend/Dockerfile:16 (nginx-unprivileged, default access_log)",
           "frontend/src/api-server.ts:101-120 (ids in URL paths)",
@@ -83,6 +89,7 @@
         "attack": [
           "T1565"
         ],
+        "edge": "e29",
         "evidence": [
           "backend/ticket-service/.../TicketController.java:54",
           "backend/appointment-service/.../PublicBookingController.java:62",
@@ -96,6 +103,8 @@
         "to": "BOOKINGS"
       }
     ],
+    "key": "POD_ANY>LOKI>CAP_IDS>BOOKINGS",
+    "label": "G",
     "labels": [
       "G"
     ],
@@ -119,6 +128,7 @@
     "hops": [
       {
         "attack": [],
+        "edge": "e24",
         "evidence": [
           "infra/gitops/apps/tiko/base/queue-service.yaml:63-68",
           "infra/gitops/apps/tiko/base/rabbitmq.yaml:57-60"
@@ -132,6 +142,7 @@
       },
       {
         "attack": [],
+        "edge": "e25",
         "evidence": [
           "backend/notification-service/.../EmailDelivery.java"
         ],
@@ -144,6 +155,7 @@
       },
       {
         "attack": [],
+        "edge": "e26",
         "evidence": [
           "infra/gitops/apps/tiko/overlays/prod/patches/organization-prod.yaml:19"
         ],
@@ -158,6 +170,7 @@
         "attack": [
           "T1566"
         ],
+        "edge": "e19",
         "evidence": [
           "backend/organization-service/.../internal/InternalEmailController.java:33-63"
         ],
@@ -169,6 +182,8 @@
         "to": "SES"
       }
     ],
+    "key": "RMQ_CREDS>EMAIL_Q>NOTIF>ORG_SVC>SES",
+    "label": "E",
     "labels": [
       "E"
     ],
@@ -196,6 +211,7 @@
         "attack": [
           "T1195.002"
         ],
+        "edge": "e08",
         "evidence": [
           "infra/gitops/observability/argocd/*.yaml",
           "infra/gitops/security/falco/argocd/*.yaml"
@@ -211,6 +227,7 @@
         "attack": [
           "T1610"
         ],
+        "edge": "e09",
         "evidence": [
           "infra/gitops/observability/argocd/observability-config.yaml:18",
           "infra/gitops/observability/argocd/alloy.yaml:41"
@@ -226,6 +243,7 @@
         "attack": [
           "T1611"
         ],
+        "edge": "e10",
         "evidence": [
           "Pod Security Admission enforce=privileged"
         ],
@@ -240,6 +258,7 @@
         "attack": [
           "T1552.007"
         ],
+        "edge": "e11",
         "evidence": [
           "infra/gitops/apps/tiko/base/appointment-service.yaml:57-76",
           "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24"
@@ -255,6 +274,7 @@
         "attack": [
           "T1552"
         ],
+        "edge": "e13",
         "evidence": [
           "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24",
           "k8s/secret.yaml"
@@ -270,6 +290,7 @@
         "attack": [
           "T1098"
         ],
+        "edge": "e16",
         "evidence": [
           "infra/gitops/apps/tiko/base/keycloak/scripts/keycloak-bootstrap.sh:204-206"
         ],
@@ -281,6 +302,8 @@
         "to": "KC_TIKO"
       }
     ],
+    "key": "GIT>ARGO>PRIV_POD>NODE>TIKO_SECRETS>PLATFORM_CS>KC_TIKO",
+    "label": "B.1",
     "labels": [
       "B"
     ],
@@ -312,6 +335,7 @@
         "attack": [
           "T1195.002"
         ],
+        "edge": "e08",
         "evidence": [
           "infra/gitops/observability/argocd/*.yaml",
           "infra/gitops/security/falco/argocd/*.yaml"
@@ -327,6 +351,7 @@
         "attack": [
           "T1610"
         ],
+        "edge": "e09",
         "evidence": [
           "infra/gitops/observability/argocd/observability-config.yaml:18",
           "infra/gitops/observability/argocd/alloy.yaml:41"
@@ -342,6 +367,7 @@
         "attack": [
           "T1611"
         ],
+        "edge": "e10",
         "evidence": [
           "Pod Security Admission enforce=privileged"
         ],
@@ -356,6 +382,7 @@
         "attack": [
           "T1552.007"
         ],
+        "edge": "e11",
         "evidence": [
           "infra/gitops/apps/tiko/base/appointment-service.yaml:57-76",
           "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24"
@@ -371,6 +398,7 @@
         "attack": [
           "T1552"
         ],
+        "edge": "e12",
         "evidence": [
           "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24",
           "k8s/secret.yaml"
@@ -386,6 +414,7 @@
         "attack": [
           "T1550"
         ],
+        "edge": "e15",
         "evidence": [
           "backend/tiko-context/.../ContextSigner.java:41"
         ],
@@ -400,6 +429,7 @@
         "attack": [
           "T1566"
         ],
+        "edge": "e19",
         "evidence": [
           "backend/organization-service/.../internal/InternalEmailController.java:33-63"
         ],
@@ -411,6 +441,8 @@
         "to": "SES"
       }
     ],
+    "key": "GIT>ARGO>PRIV_POD>NODE>TIKO_SECRETS>CTX_KEY>ORG_SVC>SES",
+    "label": "B.2",
     "labels": [
       "B"
     ],
@@ -442,6 +474,7 @@
     "hops": [
       {
         "attack": [],
+        "edge": "e07",
         "evidence": [
           "infra/terraform/data/main.tf:55-64"
         ],
@@ -456,6 +489,7 @@
         "attack": [
           "T1213"
         ],
+        "edge": "e18",
         "evidence": [
           "backend/tiko-context/.../TenantDataSource.java:27-28"
         ],
@@ -467,6 +501,8 @@
         "to": "TENANT_DATA"
       }
     ],
+    "key": "POD_ANY>RDS>TENANT_DATA",
+    "label": "C.1",
     "labels": [
       "C"
     ],
@@ -490,6 +526,7 @@
         "attack": [
           "T1195.002"
         ],
+        "edge": "e08",
         "evidence": [
           "infra/gitops/observability/argocd/*.yaml",
           "infra/gitops/security/falco/argocd/*.yaml"
@@ -505,6 +542,7 @@
         "attack": [
           "T1610"
         ],
+        "edge": "e20",
         "evidence": [
           "infra/gitops/observability/argocd/*.yaml (project: default)"
         ],
@@ -519,6 +557,7 @@
         "attack": [
           "T1078.004"
         ],
+        "edge": "e21",
         "evidence": [
           "infra/terraform/data/setup-job.tf:72-79"
         ],
@@ -533,6 +572,7 @@
         "attack": [
           "T1555.006"
         ],
+        "edge": "e22",
         "evidence": [
           "infra/terraform/data/setup-job.tf:32-39"
         ],
@@ -547,6 +587,7 @@
         "attack": [
           "T1078"
         ],
+        "edge": "e23",
         "evidence": [
           "infra/terraform/data/main.tf:55-64 (master login, RDS reachable from the node security group)",
           "infra/gitops/platform/db-setup/scripts/create-databases.sh:27 (each service role granted to the master WITH INHERIT TRUE, SET TRUE)"
@@ -562,6 +603,7 @@
         "attack": [
           "T1213"
         ],
+        "edge": "e18",
         "evidence": [
           "backend/tiko-context/.../TenantDataSource.java:27-28"
         ],
@@ -573,6 +615,8 @@
         "to": "TENANT_DATA"
       }
     ],
+    "key": "GIT>ARGO>DBSETUP_SA>IAM_DBSETUP>RDS_MASTER>RDS>TENANT_DATA",
+    "label": "D",
     "labels": [
       "D"
     ],
@@ -604,6 +648,7 @@
         "attack": [
           "T1195.002"
         ],
+        "edge": "e08",
         "evidence": [
           "infra/gitops/observability/argocd/*.yaml",
           "infra/gitops/security/falco/argocd/*.yaml"
@@ -619,6 +664,7 @@
         "attack": [
           "T1610"
         ],
+        "edge": "e09",
         "evidence": [
           "infra/gitops/observability/argocd/observability-config.yaml:18",
           "infra/gitops/observability/argocd/alloy.yaml:41"
@@ -634,6 +680,7 @@
         "attack": [
           "T1611"
         ],
+        "edge": "e10",
         "evidence": [
           "Pod Security Admission enforce=privileged"
         ],
@@ -648,6 +695,7 @@
         "attack": [
           "T1552.007"
         ],
+        "edge": "e11",
         "evidence": [
           "infra/gitops/apps/tiko/base/appointment-service.yaml:57-76",
           "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24"
@@ -663,6 +711,7 @@
         "attack": [
           "T1552"
         ],
+        "edge": "e14",
         "evidence": [
           "infra/gitops/apps/tiko/overlays/prod/external-secret.yaml:16-24",
           "k8s/secret.yaml"
@@ -678,6 +727,7 @@
         "attack": [
           "T1078"
         ],
+        "edge": "e17",
         "evidence": [
           "infra/terraform/data/main.tf:55-64"
         ],
@@ -692,6 +742,7 @@
         "attack": [
           "T1213"
         ],
+        "edge": "e18",
         "evidence": [
           "backend/tiko-context/.../TenantDataSource.java:27-28"
         ],
@@ -703,6 +754,8 @@
         "to": "TENANT_DATA"
       }
     ],
+    "key": "GIT>ARGO>PRIV_POD>NODE>TIKO_SECRETS>DB_CREDS>RDS>TENANT_DATA",
+    "label": "B.3",
     "labels": [
       "B"
     ],
@@ -734,6 +787,7 @@
     "hops": [
       {
         "attack": [],
+        "edge": "e06",
         "evidence": [
           "infra/gitops/apps/tiko/overlays/prod/network-policies-aws.yaml:21-37",
           "infra/terraform/network/main.tf:19-23"
@@ -749,6 +803,7 @@
         "attack": [
           "T1110"
         ],
+        "edge": "e03",
         "evidence": [
           "k8s/secret.yaml:24",
           "infra/gitops/apps/tiko/base/keycloak/scripts/keycloak-bootstrap.sh:119"
@@ -761,6 +816,8 @@
         "to": "KC_TIKO"
       }
     ],
+    "key": "POD_ANY>KC_MASTER>KC_TIKO",
+    "label": "C.2",
     "labels": [
       "C"
     ],
@@ -784,6 +841,7 @@
         "attack": [
           "T1190"
         ],
+        "edge": "e01",
         "evidence": [
           "infra/gitops/apps/tiko/overlays/prod/ingress-alb.yaml:6"
         ],
@@ -796,6 +854,7 @@
       },
       {
         "attack": [],
+        "edge": "e02",
         "evidence": [
           "infra/gitops/apps/tiko/overlays/prod/ingress-alb.yaml:33-42",
           "infra/gitops/apps/tiko/base/keycloak/keycloak.yaml:76"
@@ -811,6 +870,7 @@
         "attack": [
           "T1110"
         ],
+        "edge": "e03",
         "evidence": [
           "k8s/secret.yaml:24",
           "infra/gitops/apps/tiko/base/keycloak/scripts/keycloak-bootstrap.sh:119"
@@ -823,6 +883,8 @@
         "to": "KC_TIKO"
       }
     ],
+    "key": "INTERNET>ALB>KC_MASTER>KC_TIKO",
+    "label": "A",
     "labels": [
       "A"
     ],

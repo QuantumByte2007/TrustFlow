@@ -1,0 +1,60 @@
+{
+  "attack": [
+    "T1190"
+  ],
+  "checks": [
+    {
+      "id": "A",
+      "mode": "live",
+      "title": "Keycloak master realm from the Internet"
+    }
+  ],
+  "controls": [],
+  "detected": "untested",
+  "difficulty": 1.0,
+  "evidence": [
+    "infra/gitops/apps/tiko/overlays/prod/ingress-alb.yaml:6"
+  ],
+  "firstSeen": "2026-12-14T21:00:00+00:00",
+  "fixes": [
+    {
+      "deltaExposure": 1.7496,
+      "effort": "S",
+      "fix": "WAF and path rules on the public ALB",
+      "inCut": false,
+      "name": "ALB tiko-public (internet-facing)",
+      "node": "ALB",
+      "pairsCut": 1
+    }
+  ],
+  "id": "e01",
+  "intended": false,
+  "kind": "EXPOSED",
+  "likelihood": 0.9,
+  "parallel": [],
+  "paths": [
+    {
+      "entry": "INTERNET",
+      "jewel": "KC_TIKO",
+      "key": "INTERNET>ALB>KC_MASTER>KC_TIKO",
+      "label": "A",
+      "likelihood": 0.175,
+      "tier": "Track"
+    }
+  ],
+  "precondition": null,
+  "preconditionLikelihood": null,
+  "producer": "manual/safeops-review-2026-12-14",
+  "source": {
+    "id": "INTERNET",
+    "kind": "External",
+    "name": "Internet (anonymous)"
+  },
+  "status": "static",
+  "target": {
+    "id": "ALB",
+    "kind": "LoadBalancer",
+    "name": "ALB tiko-public (internet-facing)"
+  },
+  "verdicts": []
+}

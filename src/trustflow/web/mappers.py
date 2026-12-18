@@ -55,10 +55,10 @@ def analysis(res: Analysis) -> dict:
             "sensitivity": sensitivity(res.sensitivity).model_dump()}
 
 
-def path(p: AttackPath, names: dict[str, str], hops: list[views.Hop]) -> dto.PathDto:
-    return dto.PathDto(nodes=p.nodes, names=[names[n] for n in p.nodes], likelihood=round(p.likelihood, 4),
+def path(p: AttackPath, names: dict[str, str], hops: list[views.Hop], label: str) -> dto.PathDto:
+    return dto.PathDto(key=views.path_key(p), label=label, nodes=p.nodes, names=[names[n] for n in p.nodes], likelihood=round(p.likelihood, 4),
                        tier=p.tier, labels=p.labels, validated=p.validated,
-                       hops=[dto.HopDto(from_=h.source, to=h.target, kind=h.kind, status=h.status, p=round(h.p, 3),
+                       hops=[dto.HopDto(edge=h.edge, from_=h.source, to=h.target, kind=h.kind, status=h.status, p=round(h.p, 3),
                                         attack=h.attack, evidence=h.evidence, precondition=h.precondition)
                              for h in hops])
 
@@ -84,3 +84,40 @@ def plan(p: Plan) -> dto.PlanDto:
                                                    edges=pc.edges, allowed=pc.allowed,
                                                    needs_approval=pc.needs_approval, denies=pc.denies)
                                for pc in p.checks])
+
+
+def path_ref(r: views.PathRef) -> dto.PathRefDto:
+    return dto.PathRefDto(key=r.key, label=r.label, tier=r.tier, likelihood=round(r.likelihood, 4), entry=r.entry,
+                          jewel=r.jewel)
+
+
+def end(e: views.End) -> dto.EndDto:
+    return dto.EndDto(id=e.id, name=e.name, kind=e.kind)
+
+
+def node_fix(f: views.NodeFix | None) -> dto.NodeFixDto | None:
+    if f is None:
+        return None
+    return dto.NodeFixDto(node=f.node, name=f.name, fix=f.fix, effort=f.effort, in_cut=f.in_cut,
+                          pairs_cut=f.pairs_cut,
+                          delta_exposure=round(f.delta_exposure, 4) if f.delta_exposure is not None else None)
+
+
+def edge_detail(d: views.EdgeDetail, verdicts: list[dto.VerdictDto], checks: list[dto.CheckRefDto]) -> dto.EdgeDetailDto:
+    return dto.EdgeDetailDto(
+        id=d.id, kind=d.kind, producer=d.producer, source=end(d.source), target=end(d.target), status=d.status,
+        detected=d.detected, likelihood=round(d.likelihood, 4), difficulty=d.difficulty, precondition=d.precondition,
+        precondition_likelihood=d.precondition_likelihood, attack=d.attack, controls=d.controls,
+        evidence=d.evidence, first_seen=d.first_seen, intended=d.intended, parallel=d.parallel,
+        paths=[path_ref(r) for r in d.paths], fixes=[node_fix(f) for f in d.fixes], verdicts=verdicts,
+        checks=checks)
+
+
+def node_detail(d: views.NodeDetail) -> dto.NodeDetailDto:
+    ref = lambda r: dto.EdgeRefDto(id=r.id, kind=r.kind, status=r.status, likelihood=round(r.likelihood, 4),
+                                   node=end(r.node))
+    return dto.NodeDetailDto(
+        id=d.id, kind=d.kind, name=d.name, role=d.role, entry=d.entry, crown_jewel=d.crown_jewel,
+        evidence=d.evidence, fix=node_fix(d.fix), choke=choke_point(d.choke) if d.choke else None,
+        incoming=[ref(r) for r in d.incoming], outgoing=[ref(r) for r in d.outgoing],
+        paths=[path_ref(r) for r in d.paths])

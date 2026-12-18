@@ -51,8 +51,8 @@ def charts(s: State):
 
 @router.get("/paths", response_model=list[dto.PathDto])
 def paths(s: State):
-    names = views.node_names(s.graph)
-    return [mappers.path(p, names, views.path_hops(s.graph, p)) for p in s.analysis.paths]
+    names, labels = views.node_names(s.graph), views.path_labels(s.analysis)
+    return [mappers.path(p, names, views.path_hops(s.graph, p), labels[views.path_key(p)]) for p in s.analysis.paths]
 
 
 @router.get("/graph", response_model=dto.GraphDto)

@@ -30,7 +30,7 @@ trustflow = "trustflow.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-trustflow = ["web/static/**/*"]
+trustflow = ["web/ui/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,0 +1,34 @@
+/* Small additions to Cloudscape; everything else comes from its components. */
+
+.tf-evidence {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.tf-terminal {
+  background: #0f141a;
+  border-radius: 12px;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+/* a path as steps, in the path panel */
+.tf-steps { list-style: none; margin: 0; padding: 0; }
+.tf-steps > li { position: relative; padding: 0 0 6px 22px; }
+.tf-steps > li::before {
+  content: ""; position: absolute; left: 5px; top: 6px; width: 9px; height: 9px;
+  border-radius: 50%; background: #8d99a8;
+}
+.tf-steps > li:first-child::before { background: #ec7211; }
+.tf-steps > li.tf-step-last::before { background: #d91515; }
+.tf-steps > li:not(.tf-step-last)::after {
+  content: ""; position: absolute; left: 9px; top: 18px; bottom: -4px; border-left: 2px solid #e9ebed;
+}
+.tf-step-node { font-weight: 700; }
+.tf-step-edge { padding: 4px 0 6px; font-size: 13px; }
+.tf-step-meta { display: block; color: #5f6b7a; font-size: 12px; }
+
+/* the top bar's product name keeps its full width (the bar has room; Cloudscape would ellipsize it) */
+#tf-top [class*="awsui_identity_"] { flex-shrink: 0; }

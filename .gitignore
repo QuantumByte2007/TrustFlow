@@ -10,3 +10,9 @@ dist/
 fixtures/*/runs/*
 !fixtures/*/runs/demo-*
 .venv/
+
+# web UI: dependencies and the build (npm --prefix frontend run build)
+frontend/node_modules/
+frontend/test-results/
+frontend/playwright-report/
+src/trustflow/web/ui/

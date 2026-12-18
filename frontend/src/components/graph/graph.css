@@ -1,0 +1,138 @@
+/* Attack graph. Colours follow Cloudscape's palette: red = works for the attacker, green = blocked. */
+
+.tf-graph {
+  width: 100%;
+  border: 1px solid #c6c6cd;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fbfbfc;
+}
+
+.tf-node {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 232px;
+  height: 68px;
+  box-sizing: border-box;
+  padding: 8px 12px 8px 8px;
+  background: #ffffff;
+  border: 1px solid #c6c6cd;
+  border-left-width: 4px;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 7, 22, 0.08);
+  cursor: pointer;
+  transition: box-shadow 0.15s, border-color 0.15s, opacity 0.15s;
+  font-family: "Open Sans", "Helvetica Neue", Roboto, Arial, sans-serif;
+}
+.tf-node:hover { box-shadow: 0 4px 12px rgba(0, 7, 22, 0.16); }
+.tf-role-entry { border-left-color: #ec7211; }
+.tf-role-jewel { border-left-color: #d91515; background: #fff7f7; }
+.tf-role-pivot { border-left-color: #8d99a8; }
+.tf-node.tf-selected { border-color: #0972d3; box-shadow: 0 0 0 3px rgba(9, 114, 211, 0.28); }
+
+.tf-node-icon {
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #414d5c;
+  background: #f2f3f3;
+}
+.tf-role-entry .tf-node-icon { color: #b45309; background: #fff1e5; }
+.tf-role-jewel .tf-node-icon { color: #d91515; background: #ffe7e7; }
+.tf-fam-identity.tf-role-pivot .tf-node-icon { color: #6b40c4; background: #f3eefe; }
+.tf-fam-secret.tf-role-pivot .tf-node-icon { color: #8d6605; background: #fff8e1; }
+.tf-fam-host.tf-role-pivot .tf-node-icon { color: #0b5394; background: #e8f2fc; }
+.tf-fam-workload.tf-role-pivot .tf-node-icon { color: #037f0c; background: #ebf7ec; }
+
+.tf-node-text { min-width: 0; flex: 1; }
+.tf-node-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #000716;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tf-node-kind {
+  font-size: 11px;
+  color: #5f6b7a;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tf-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+}
+.tf-chip-entry { background: #fff1e5; color: #b45309; }
+.tf-chip-jewel { background: #ffe7e7; color: #d91515; }
+.tf-chip-cut { background: #0972d3; color: #fff; }
+.tf-chip-choke { background: #e8f2fc; color: #0972d3; }
+
+.tf-handle { opacity: 0; width: 6px; height: 6px; pointer-events: none; }
+
+/* edges */
+.tf-edge { stroke-width: 2; stroke: #5f6b7a; transition: opacity 0.15s; }
+.tf-edge-validated { stroke: #d91515; stroke-width: 3; }
+.tf-edge-conditional { stroke: #b06b00; stroke-dasharray: 6 4; }
+.tf-edge-refuted { stroke: #037f0c; stroke-dasharray: 2 5; }
+.tf-edge.tf-selected { stroke: #0972d3; stroke-width: 4; }
+
+.tf-edge-label {
+  position: absolute;
+  pointer-events: all;
+  cursor: pointer;
+  font: 600 11px/1 "Open Sans", "Helvetica Neue", Roboto, Arial, sans-serif;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1px solid #c6c6cd;
+  background: #ffffff;
+  color: #414d5c;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 7, 22, 0.08);
+}
+.tf-edge-label:hover { border-color: #0972d3; color: #0972d3; }
+.tf-edge-label-validated { border-color: #f5b5b5; color: #b11212; background: #fff7f7; }
+.tf-edge-label-conditional { border-style: dashed; border-color: #e0b24a; color: #8d6605; }
+.tf-edge-label-refuted { border-color: #a9d8ab; color: #037f0c; background: #f4fbf4; }
+.tf-edge-label.tf-selected { border-color: #0972d3; color: #fff; background: #0972d3; }
+
+.tf-dim { opacity: 0.18; }
+
+/* legend, under the canvas */
+.tf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding: 8px 4px 0;
+  font: 12px/1.6 "Open Sans", "Helvetica Neue", Roboto, Arial, sans-serif;
+  color: #414d5c;
+}
+.tf-legend .tf-chip { margin: 0 4px 0 0; }
+.tf-swatch { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 6px; border-top: 2px solid #5f6b7a; }
+.tf-sw-validated { border-top: 3px solid #d91515; }
+.tf-sw-conditional { border-top: 2px dashed #b06b00; }
+.tf-sw-refuted { border-top: 2px dotted #037f0c; }
+.tf-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.tf-dot-entry { background: #ec7211; }
+.tf-dot-jewel { background: #d91515; }
+
+.tf-minimap {
+  background: #ffffff;
+  border: 1px solid #e9ebed;
+  border-radius: 10px;
+  overflow: hidden;
+  width: 180px;
+  height: 120px;
+}

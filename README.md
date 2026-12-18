@@ -15,11 +15,13 @@ and what is the cheapest change that stops it?** Design: [docs/design/](docs/des
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                                              # ~95 tests
+npm --prefix frontend ci && npm --prefix frontend run build   # the web UI (React + Cloudscape), Node 20+
+pytest -q                                              # ~150 tests
 lint-imports                                           # module coupling rules (ADR 0005)
 trustflow analyze fixtures/safeops/graph.yaml          # paths, exposure, choke points, cheapest cut
-trustflow serve --graph fixtures/safeops/graph.yaml --connections fixtures/safeops/connections.yaml
-# open http://127.0.0.1:8080
+trustflow serve --graph fixtures/safeops/graph.yaml --connections fixtures/safeops/connections.yaml --port 5000
+# open http://127.0.0.1:5000   (port 8080 may be reserved on Windows with Hyper-V)
+# UI development: `npm --prefix frontend run dev` (http://127.0.0.1:5173, proxies the API on port 5000)
 ```
 
 Other commands:
@@ -53,7 +55,7 @@ The code follows the modular layout of ADR 0005 (`docs/design/`): each module ex
 | governance | `src/trustflow/governance/` | Connections and scope policy (federated auth only, deny by default, ADR 0003), four-eyes rule for live runs, campaigns and signed approvals, local web accounts |
 | validation | `src/trustflow/validation/` | Plan which checks prove a path, check scope and roles, run them through a `CheckRunner` (PoC kit or demo), evidence. Sandbox sessions: start, Stop, expiry, cleanup (`domain/sessions.py`, Docker provisioner) |
 | findings | `src/trustflow/findings/` | Findings per proven path, Markdown report, owner notifications, run files |
-| web | `src/trustflow/web/` | API and UI: Overview, Attack Paths, Remediation, Connections, Validation, Sessions (login, campaigns, web terminal). Chart.js, sankey, Sortable, xterm.js, Inter and JetBrains Mono vendored (no CDN) |
+| web | `src/trustflow/web/`, `frontend/` | API (FastAPI routers, DTOs) and the UI: a React app on Cloudscape, AWS's open-source design system. Lists open details in a side panel; the attack graph (React Flow, dagre layout) opens a node's or a step's evidence, ATT&CK id, verdicts and fixes on click; login, campaigns, sessions and the web terminal (xterm.js). Built into `web/ui/`, no CDN |
 | sandbox | `sandbox/` (package `trustflow_sandbox`, own image) | The validation sandbox of ADR 0006: MCP tool server (Stratus Red Team, Kubescape, kubectl) and the manual-mode console (`launch T1611 --live`), behind a policy signed by `governance`. Imports only `contracts` |
 | lab | `lab/` | kind cluster + Kubernetes Goat, the test bench for real scans; `lab/sandbox/` opens a sandbox session against it |
 

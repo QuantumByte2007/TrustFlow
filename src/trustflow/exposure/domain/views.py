@@ -15,8 +15,8 @@ from datetime import timedelta
 import networkx as nx
 
 from trustflow.exposure.domain.analysis import Analysis, analyze, exposure_score
-from trustflow.exposure.domain.model import Assumptions, to_networkx
-from trustflow.exposure.domain.results import AttackPath, FixRank
+from trustflow.exposure.domain.model import Assumptions, edge_likelihood, to_networkx
+from trustflow.exposure.domain.results import AttackPath, ChokePoint, FixRank
 from trustflow.exposure.domain.rules import Tier, tier_rank
 from trustflow.contracts.graph import GraphSnapshot
 
@@ -97,6 +97,7 @@ def history(snapshots: list[tuple[str, GraphSnapshot]], a: Assumptions) -> list[
 
 @dataclass(frozen=True)
 class Hop:
+    edge: str
     source: str
     target: str
     kind: str
@@ -132,7 +133,7 @@ def node_names(g: nx.DiGraph) -> dict[str, str]:
 
 
 def path_hops(g: nx.DiGraph, p: AttackPath) -> list[Hop]:
-    return [Hop(source=u, target=v, kind=g[u][v]["kind"], status=g[u][v]["status"], p=g[u][v]["p"],
+    return [Hop(edge=g[u][v]["id"], source=u, target=v, kind=g[u][v]["kind"], status=g[u][v]["status"], p=g[u][v]["p"],
                 attack=g[u][v]["attack"], evidence=g[u][v]["evidence"], precondition=g[u][v]["precondition"])
             for u, v in zip(p.nodes, p.nodes[1:])]
 
@@ -166,3 +167,159 @@ def projection(snap: GraphSnapshot, ranking: list[FixRank], a: Assumptions) -> l
             g.remove_node(r.node)
             points.append({"step": r.node, "exposure": exposure_score(g, a), "effort": r.effort})
     return points
+
+
+# ---- what the detail panels need: one path, one node, one edge ---------------------------------------------
+
+def path_key(p: AttackPath) -> str:
+    """A path's stable id within a snapshot: its node ids in order."""
+    return ">".join(p.nodes)
+
+
+def path_labels(res: Analysis) -> dict[str, str]:
+    """A unique short name per path: the review's label when it has one, else P1, P2, ... in the analysis order.
+    A review label shared by several paths (one finding, several routes) gets a suffix: B.1, B.2, ..."""
+    base = {path_key(p): (p.labels[0] if p.labels else f"P{i}") for i, p in enumerate(res.paths, start=1)}
+    total = {b: list(base.values()).count(b) for b in set(base.values())}
+    seen: dict[str, int] = {}
+    out = {}
+    for key, b in base.items():
+        if total[b] == 1:
+            out[key] = b
+        else:
+            seen[b] = seen.get(b, 0) + 1
+            out[key] = f"{b}.{seen[b]}"
+    return out
+
+
+@dataclass(frozen=True)
+class PathRef:
+    key: str
+    label: str
+    tier: str
+    likelihood: float
+    entry: str
+    jewel: str
+
+
+@dataclass(frozen=True)
+class End:
+    id: str
+    name: str
+    kind: str
+
+
+@dataclass(frozen=True)
+class NodeFix:
+    """A fix that removes this node as a pivot, with what the analysis says it is worth."""
+    node: str
+    name: str
+    fix: str | None
+    effort: str | None
+    in_cut: bool
+    pairs_cut: int
+    delta_exposure: float | None
+
+
+@dataclass(frozen=True)
+class EdgeDetail:
+    id: str
+    kind: str
+    producer: str
+    source: End
+    target: End
+    status: str
+    detected: str
+    likelihood: float
+    difficulty: float
+    precondition: str | None
+    precondition_likelihood: float | None
+    attack: list[str]
+    controls: list[str]
+    evidence: list[str]
+    first_seen: object
+    intended: bool
+    parallel: list[str]          # other edges between the same two nodes
+    paths: list[PathRef]
+    fixes: list[NodeFix]
+
+
+@dataclass(frozen=True)
+class EdgeRef:
+    id: str
+    kind: str
+    status: str
+    likelihood: float
+    node: End                    # the other end
+
+
+@dataclass(frozen=True)
+class NodeDetail:
+    id: str
+    kind: str
+    name: str
+    role: str
+    entry: dict | None
+    crown_jewel: dict | None
+    evidence: list[str]
+    fix: NodeFix | None
+    choke: ChokePoint | None
+    incoming: list[EdgeRef]
+    outgoing: list[EdgeRef]
+    paths: list[PathRef]
+
+
+def _refs(res: Analysis, keep) -> list[PathRef]:
+    labels = path_labels(res)
+    return [PathRef(key=path_key(p), label=labels[path_key(p)], tier=p.tier, likelihood=p.likelihood,
+                    entry=p.entry, jewel=p.jewel) for p in res.paths if keep(p)]
+
+
+def _end(g: nx.DiGraph, n: str) -> End:
+    return End(id=n, name=g.nodes[n]["name"], kind=g.nodes[n]["kind"])
+
+
+def _fix(g: nx.DiGraph, res: Analysis, n: str) -> NodeFix | None:
+    d = g.nodes[n]
+    if d["entry"] or d["jewel"]:
+        return None                      # entries and jewels are not removed; the pivots between them are
+    choke = next((c for c in res.choke_points if c.node == n), None)
+    rank = next((r for r in res.fix_ranking if r.node == n), None)
+    if not (d["fix"] or choke or rank or n in res.min_cut.nodes):
+        return None
+    return NodeFix(node=n, name=d["name"], fix=d["fix"], effort=d["fix_effort"], in_cut=n in res.min_cut.nodes,
+                   pairs_cut=choke.pairs_cut if choke else 0,
+                   delta_exposure=rank.delta_exposure if rank else None)
+
+
+def edge_detail(snap: GraphSnapshot, g: nx.DiGraph, res: Analysis, a: Assumptions, edge_id: str) -> EdgeDetail | None:
+    e = next((e for e in snap.edges if e.id == edge_id), None)
+    if e is None:
+        return None
+    u, v = e.from_.id, e.to.id
+    attrs = e.model_dump(by_alias=False)
+    on_edge = lambda p: any(x == u and y == v for x, y in zip(p.nodes, p.nodes[1:]))
+    others = [x.id for x in snap.edges if x.from_.id == u and x.to.id == v and x.id != e.id]
+    return EdgeDetail(
+        id=e.id, kind=e.kind, producer=e.source, source=_end(g, u), target=_end(g, v), status=e.status,
+        detected=e.detected, likelihood=edge_likelihood(attrs, a), difficulty=e.difficulty,
+        precondition=e.precondition, precondition_likelihood=e.precondition_likelihood, attack=e.attack,
+        controls=e.controls, evidence=e.evidence, first_seen=e.first_seen, intended=e.intended, parallel=others,
+        paths=_refs(res, on_edge), fixes=[f for f in (_fix(g, res, u), _fix(g, res, v)) if f])
+
+
+def node_detail(snap: GraphSnapshot, g: nx.DiGraph, res: Analysis, node_id: str) -> NodeDetail | None:
+    if node_id not in g:
+        return None
+    n = next(x for x in snap.nodes if x.id == node_id)
+    d = g.nodes[node_id]
+    ref = lambda other, ed: EdgeRef(id=ed["id"], kind=ed["kind"], status=ed["status"], likelihood=ed["p"],
+                                    node=_end(g, other))
+    return NodeDetail(
+        id=node_id, kind=d["kind"], name=d["name"],
+        role="entry" if d["entry"] else "jewel" if d["jewel"] else "pivot", entry=d["entry"], crown_jewel=d["jewel"],
+        evidence=n.evidence, fix=_fix(g, res, node_id),
+        choke=next((c for c in res.choke_points if c.node == node_id), None),
+        incoming=[ref(u, ed) for u, _, ed in g.in_edges(node_id, data=True)],
+        outgoing=[ref(v, ed) for _, v, ed in g.out_edges(node_id, data=True)],
+        paths=_refs(res, lambda p: node_id in p.nodes))
