@@ -262,7 +262,7 @@ def test_console_refuses_an_attack_id_with_no_technique(tmp_path):
 
 def test_console_has_no_shell(tmp_path):
     text, _, runner = _console(tmp_path, ["bash", "!sh", "kubectl delete ns default"], FakeRunner())
-    assert text.count("unknown command") == 3 and runner.ran == []
+    assert text.count("is not a console command") == 3 and runner.ran == []
 
 
 # ---- issuing the policy (governance) -----------------------------------------------------------------------------

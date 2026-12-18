@@ -34,7 +34,8 @@ async def execute(line: str, io: ConsoleIO) -> bool:
         return True
     cmd = COMMANDS.get(argv[0].lower())
     if cmd is None:
-        io.out(f"  ! unknown command {argv[0]!r}: type help")
+        io.out(f"  ! {argv[0]!r} is not a console command. This is not a shell: only TrustFlow commands run here.\n"
+               f"    Try: techniques | show T1611 | launch T1611 --live | status | cleanup | help")
         return True
     try:
         return await cmd.run(argv[1:], io)
@@ -62,7 +63,8 @@ async def run_console(pipeline: ToolPipeline, *, read=input, out=print) -> None:
         io = ConsoleIO(call=call, out=out, ask=ask)
         p = pipeline.policy
         out(f"TrustFlow sandbox console - session {p.session_id} ({p.mode}), campaign {p.campaign_id}")
-        out(f"operator {p.operator}; live: {p.live}; expires {p.expires_at.isoformat()}. Type help.")
+        out(f"operator {p.operator}; live: {p.live}; expires {p.expires_at.isoformat()}.")
+        out("Not a shell: TrustFlow commands only. Start with: techniques, then launch <ATT&CK id> --live. Type help.")
         while True:
             try:
                 line = await asyncio.to_thread(read, f"trustflow:{p.session_id}> ")

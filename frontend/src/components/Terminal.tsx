@@ -24,6 +24,7 @@ export default function Terminal({ sessionId, height = 360 }: { sessionId: strin
     term.loadAddon(fit);
     term.open(box.current);
     fit.fit();
+    term.write("\x1b[2mconnecting to the session's sandbox…\x1b[0m\r\n");
     const resize = new ResizeObserver(() => { try { fit.fit(); } catch { /* not attached */ } });
     resize.observe(box.current);
 
@@ -37,6 +38,7 @@ export default function Terminal({ sessionId, height = 360 }: { sessionId: strin
         canType = m.canType;
         setMode(m.mode === "agentic" ? "Agentic: read-only, the agent is working"
           : canType ? "Manual: type console commands (help)" : `Manual: read-only, ${m.operator} is typing`);
+        term.write("\x1b[1A\x1b[2K");          // replace the 'connecting' line
         term.options.disableStdin = !canType;
         if (canType) term.focus();
       } else if (m.type === "output") term.write(m.data);
