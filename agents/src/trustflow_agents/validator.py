@@ -17,13 +17,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from trustflow.contracts.agent import AgentRun
-from trustflow_agents.llm import LLMError, LLMProvider, Reply
+from trustflow_agents.llm import LLMError, LLMProvider, Reply, ToolCall
 from trustflow_agents.toolbox import Outcome, Toolbox, ToolSpec
 
 NOTE_TOOL = "agent_note"
 HIDDEN = {NOTE_TOOL, "kubescape_scan", "stratus_list"}   # the runtime writes notes; long scans are not the agent's job
 MAX_RESULT_CHARS = 1500                                    # what the model sees of one tool result
 MAX_NOTE_CHARS = 380
+MAX_IDLE = 2                                               # then the runtime takes the next step itself
 
 
 class CancelToken:
@@ -168,6 +169,9 @@ class ValidatorAgent:
                         f"up to {budget.max_steps} steps")
         detail, state = "", "finished"
 
+        idle = 0                                  # turns in a row where the model chose no usable step
+        fallback_tried: set[str] = set()
+
         while True:
             if cancel.cancelled:
                 return Result("cancelled", verdicts, budget.steps, "the session was stopped")
@@ -178,37 +182,54 @@ class ValidatorAgent:
                 detail = budget.why_spent()
                 await self.note(detail + ": stopping")
                 break
-            try:
-                reply = await self.llm.chat(messages, llm_tools)
-            except LLMError as exc:
-                state, detail = "failed", str(exc)
-                await self.note(f"the model did not answer: {exc}")
-                break
-            budget.spend()
-            if cancel.cancelled:
-                return Result("cancelled", verdicts, budget.steps, "the session was stopped")
-            call = reply.tool_calls[0] if reply.tool_calls else None
-            messages.append(_assistant(reply, call))
 
-            if call is None:
-                if finished(reply.content) or not run.live:
-                    detail = _short(reply.content, 200) or "the agent ended the run"
+            call = None
+            next_up = [t for t in run.techniques if t not in verdicts and t not in fallback_tried]
+            if run.live and idle >= MAX_IDLE and next_up and "stratus_detonate" in offered:
+                # the model is stuck (talking, inventing, repeating): the task is fixed, so take its next step
+                call = ToolCall("stratus_detonate", {"technique": next_up[0]})
+                fallback_tried.add(next_up[0])
+                budget.spend()
+                await self.note(f"the model chose no step {idle} times in a row: the runtime tests {next_up[0]} next")
+                messages.append(_assistant(Reply(""), call))
+            else:
+                try:
+                    reply = await self.llm.chat(messages, llm_tools)
+                except LLMError as exc:
+                    state, detail = "failed", str(exc)
+                    await self.note(f"the model did not answer: {exc}")
                     break
-                messages.append({"role": "user", "content": "Call one tool, or answer DONE. " + progress(run, verdicts)})
-                continue
+                budget.spend()
+                if cancel.cancelled:
+                    return Result("cancelled", verdicts, budget.steps, "the session was stopped")
+                call = reply.tool_calls[0] if reply.tool_calls else None
+                messages.append(_assistant(reply, call))
 
-            await self.note(reply.content if reply.content.strip() else default_reason(call, run, verdicts))
-            if call.name not in offered:
-                text = f"There is no tool {call.name!r}. Tools: {', '.join(offered)}."
-                messages.append({"role": "tool", "tool_name": call.name, "content": text})
-                continue
-            key = call.name + json.dumps(call.arguments, sort_keys=True)
-            seen[key] = seen.get(key, 0) + 1
-            if seen[key] > 2:
-                text = "You already made this exact call twice. Move on. " + progress(run, verdicts)
-                messages.append({"role": "tool", "tool_name": call.name, "content": text})
-                continue
+                if call is None:
+                    if finished(reply.content) or not run.live:
+                        detail = _short(reply.content, 200) or "the agent ended the run"
+                        break
+                    idle += 1
+                    if reply.content.strip():
+                        await self.note("(no tool call) " + reply.content)
+                    messages.append({"role": "user", "content": "Call one tool, or answer DONE. " + progress(run, verdicts)})
+                    continue
 
+                await self.note(reply.content if reply.content.strip() else default_reason(call, run, verdicts))
+                if call.name not in offered:
+                    idle += 1
+                    text = f"There is no tool {call.name!r}. Tools: {', '.join(offered)}."
+                    messages.append({"role": "tool", "tool_name": call.name, "content": text})
+                    continue
+                key = call.name + json.dumps(call.arguments, sort_keys=True)
+                seen[key] = seen.get(key, 0) + 1
+                if seen[key] > 2:
+                    idle += 1
+                    text = "You already made this exact call twice. Move on. " + progress(run, verdicts)
+                    messages.append({"role": "tool", "tool_name": call.name, "content": text})
+                    continue
+
+            idle = 0
             outcome: Outcome = await self.tools.call(call.name, call.arguments)
             if offered[call.name].live:
                 touched = True

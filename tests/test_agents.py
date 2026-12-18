@@ -189,6 +189,21 @@ def test_only_a_reply_that_starts_with_done_ends_the_run(tmp_path):
     assert _drive(pipeline, llm, _run()).verdicts == {PRIV: "holds", HOST: "blocked"}
 
 
+def test_when_the_model_stops_calling_tools_the_runtime_takes_the_next_step(tmp_path):
+    # seen on the lab: after a technique errored, qwen2.5:7b answered in prose for 22 turns and spent the budget
+    runner = FakeRunner({f"stratus detonate {PRIV}": (1, "unable to initialize Terraform"),
+                         f"stratus detonate {HOST}": (1, BLOCKED)})
+    pipeline, sink = _sandbox(tmp_path, runner)
+    talk = Reply("The previous technique failed. Should I try again?")
+    llm = ScriptedLLM([call("stratus_detonate", technique=PRIV)] + [talk] * 30)
+    result = _drive(pipeline, llm, _run(), max_steps=8)
+    assert result.verdicts == {PRIV: "error", HOST: "blocked"} and result.detail == "every technique has a verdict"
+    notes = [e.text for e in sink.events if e.type == "agent.note"]
+    assert any(n.startswith("(no tool call) The previous technique failed") for n in notes)
+    assert f"the model chose no step 2 times in a row: the runtime tests {HOST} next" in notes
+    assert len(llm.seen) == 3                                   # 1 call + 2 idle turns, then the runtime
+
+
 def test_calls_written_as_text_are_accepted_only_for_offered_tools():
     known = {"stratus_detonate"}
     assert calls_in_text('{"name": "stratus_detonate", "arguments": {"technique": "x"}}', known)[0].arguments == {

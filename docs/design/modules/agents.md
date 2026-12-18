@@ -115,6 +115,8 @@ in the session's `events.jsonl` with every tool call, redacted, and the agent st
 What the loop guarantees, whatever the model does:
 
 - one tool call per turn; unknown tools and repeated identical calls (a third time) are answered, not run;
+- when the model chooses no usable step twice in a row (prose, an unknown tool, a repeat), the runtime
+  detonates the next technique without a verdict itself, through the same tools, and says so;
 - the verdict of a technique is the one `stratus_detonate` returned, never the model's words;
 - the run ends when every technique has a verdict, when the model answers starting with `DONE`, when the step or
   time budget is spent (`sandbox.yaml`, `agents.budget`), or when the session is stopped;
