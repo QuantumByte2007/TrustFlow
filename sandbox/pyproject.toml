@@ -17,5 +17,3 @@ trustflow-sandbox = "trustflow_sandbox.__main__:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
-[tool.setuptools.package-data]
-trustflow_sandbox = ["attack_map.yaml"]

@@ -5,6 +5,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from trustflow.contracts.attack import ATTACK_MAP
+
 PACKAGE = Path(__file__).parent
 
 
@@ -14,7 +16,7 @@ class Settings:
     public_key_file: Path          # core's public key (read-only mount)
     work_dir: Path                 # the only writable place; dies with the container
     image: str                     # image reference and digest, recorded in every event
-    attack_map: Path = PACKAGE / "attack_map.yaml"
+    attack_map: Path = ATTACK_MAP
     kubescape_artifacts: Path | None = None   # offline Kubescape frameworks, baked into the image
 
     @classmethod

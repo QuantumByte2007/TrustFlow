@@ -176,3 +176,15 @@ export interface AgentStatus {
   sessionId: string; state: "running" | "finished" | "cancelled" | "failed" | "lost"; steps: number;
   verdicts: Record<string, string>; detail: string;
 }
+
+export interface SessionEdgeMatch {
+  edge: string; source: string; target: string; kind: string; status: string; attack: string[];
+  onCampaignPath: boolean;
+}
+
+export interface SessionResult {
+  sessionId: string; seq: number; technique: string; attack: string[]; verdict: string; summary: string;
+  output: string[]; at: string; campaignId: string; campaignTitle: string; mode: "manual" | "agentic";
+  operator: string; startedBy: string; approvedBy: string | null; sessionState: SessionState;
+  edges: SessionEdgeMatch[];
+}

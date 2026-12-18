@@ -86,10 +86,12 @@ class SessionService:
     def __init__(self, team: Team, policies: PolicySource, credentials: CredentialIssuer,
                  provisioner: SandboxProvisioner, sessions: SessionRepository,
                  now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
-                 agents: AgentLauncher | None = None, agent_budget: AgentBudget | None = None):
+                 agents: AgentLauncher | None = None, agent_budget: AgentBudget | None = None,
+                 attack_map: dict[str, list[str]] | None = None):
         self.team, self.policies, self.credentials = team, policies, credentials
         self.provisioner, self.repo, self.now = provisioner, sessions, now
         self.agents, self.agent_budget = agents, agent_budget or AgentBudget()
+        self.attack_map = attack_map or {}
 
     # ---- reading ----
     def sessions(self) -> list[Session]:
@@ -206,7 +208,9 @@ class SessionService:
             from trustflow.validation.ports import CleanupReport
             report = CleanupReport(ok=False, cleaned=[], failed=["unknown: cleanup did not run"], detail=str(exc))
         try:
-            self.repo.save_events(s.id, self.provisioner.collect_events(s.container))
+            events = self.provisioner.collect_events(s.container)
+            if events and len(events) >= len(self.repo.events(s.id)):   # never replace a longer copy with less
+                self.repo.save_events(s.id, events)
         except Exception as exc:
             s.error = (s.error + "; " if s.error else "") + f"events not collected: {exc}"
         try:
@@ -218,6 +222,27 @@ class SessionService:
                note=report.detail or ("cleaned: " + ", ".join(report.cleaned) if report.cleaned else ""))
         self.repo.save(s)
         return s
+
+    def record_events(self) -> int:
+        """Copy each running session's event log out of its sandbox, so a container that dies loses nothing that
+        happened before. Call it periodically. Returns how many logs were copied."""
+        copied = 0
+        for s in self.repo.list():
+            if s.state != SessionState.ready.value or not s.container:
+                continue
+            try:
+                events = self.provisioner.collect_events(s.container)
+            except Exception:
+                continue
+            if events and len(events) >= len(self.repo.events(s.id)):
+                self.repo.save_events(s.id, events)
+                copied += 1
+        return copied
+
+    def results(self, session_id: str):
+        """What the session found so far, from its saved event log (see record_events and stop)."""
+        from trustflow.validation.domain.session_results import technique_results
+        return technique_results(session_id, self.repo.events(session_id), self.attack_map)
 
     def expire(self) -> list[Session]:
         """Stop every running session past its expiry (the campaign's hard stop). Call it periodically."""

@@ -57,7 +57,8 @@ class ToolPipeline:
             self.events.emit(EventType.agent_note, tool=name, text=text)
             return ToolResult(ok=True, summary="noted")
         shown_args = args.model_dump(exclude_defaults=True)
-        self.events.emit(EventType.tool_started, tool=name, args=shown_args, live=tool.live)
+        attack = list(self.attack_map.get(str(shown_args.get("technique", "")), []))
+        self.events.emit(EventType.tool_started, tool=name, args=shown_args, live=tool.live, attack=attack)
         self.state.count(name)
 
         def on_line(line: str) -> None:
@@ -72,5 +73,5 @@ class ToolPipeline:
         result.summary = redact(result.summary)
         result.output = redact(result.output)[-MAX_OUTPUT_CHARS:]
         self.events.emit(EventType.tool_finished, tool=name, args=shown_args, text=result.summary,
-                         verdict=result.verdict, live=tool.live)
+                         verdict=result.verdict, live=tool.live, attack=attack)
         return result

@@ -7,12 +7,15 @@ import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Table from "@cloudscape-design/components/table";
+import Tabs from "@cloudscape-design/components/tabs";
+import { useState } from "react";
 import type { Finding, Findings as FindingsT } from "../api/types";
 import { useApi } from "../api/useApi";
 import { usePanel } from "../app/context";
 import { EdgeLink, NodeLink, Section } from "../components/details/common";
 import { Mono, pct, TierStatus, VerdictStatus, when } from "../components/format";
 import { Await, Empty, Info } from "../components/page";
+import SessionFindings from "./SessionFindings";
 
 function FindingDetail({ f }: { f: Finding }) {
   return (
@@ -43,27 +46,45 @@ function FindingDetail({ f }: { f: Finding }) {
 }
 
 export default function Findings() {
-  const q = useApi<FindingsT>("/api/findings");
-  const { show } = usePanel();
+  const [tab, setTab] = useState("sessions");
   return (
     <ContentLayout
       header={
         <Header
           variant="h1"
           info={<Info title="Findings">
-            <p>What the latest validation run proved: each path whose steps a live or read-only check exercised,
-              with the owner to notify and the fix to apply.</p>
+            <p><b>Sessions</b>: every technique a validation session detonated in the sandbox cluster, with the
+              verdict the sandbox recorded (holds: the attack step worked; blocked: the cluster refused it; error:
+              the test could not decide), its output, and the graph edges of the same ATT&CK technique.</p>
+            <p><b>Playbook runs</b>: what the latest playbook run proved, path by path, with the owner to notify and
+              the fix to apply.</p>
           </Info>}
-          description={q.data?.latest ? `Run ${q.data.latest.run.id}, ${when(q.data.latest.run.finishedAt)}` : undefined}
         >
           Findings
         </Header>
       }
     >
+      <Tabs
+        activeTabId={tab}
+        onChange={(e) => setTab(e.detail.activeTabId)}
+        tabs={[
+          { id: "sessions", label: "Sessions", content: <SessionFindings /> },
+          { id: "runs", label: "Playbook runs", content: <PlaybookRuns /> },
+        ]}
+      />
+    </ContentLayout>
+  );
+}
+
+function PlaybookRuns() {
+  const q = useApi<FindingsT>("/api/findings");
+  const { show } = usePanel();
+  return (
       <Await q={q}>{(d) => !d.latest
-        ? <Container><Empty title="No validation run yet">Run a campaign, or `trustflow validate run`, to get findings.</Empty></Container>
+        ? <Container><Empty title="No playbook run yet">Run `trustflow validate run` on a project with a playbook.</Empty></Container>
         : (
           <SpaceBetween size="l">
+            <Box variant="small" color="text-body-secondary">Run {d.latest.run.id}, {when(d.latest.run.finishedAt)}</Box>
             <Container header={<Header variant="h2">Run</Header>}>
               <KeyValuePairs columns={4} items={[
                 { label: "Operator", value: `${d.latest.run.operator} (${d.latest.run.operatorKind})` },
@@ -102,6 +123,5 @@ export default function Findings() {
             />
           </SpaceBetween>
         )}</Await>
-    </ContentLayout>
   );
 }

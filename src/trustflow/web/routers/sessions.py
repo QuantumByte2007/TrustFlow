@@ -9,12 +9,17 @@ from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
 from trustflow.contracts.validation import Member
+from trustflow.exposure.api import views
 from trustflow.governance.api import NotFound, PolicyRefused
 from trustflow.validation.api import NotAllowed
+from trustflow.web.dto import Timestamp
+from trustflow.web.routers.deps import state
 from trustflow.web.security import current_member, services, websocket_member
+from trustflow.web.workspace import ProjectState
 
 router = APIRouter(tags=["sessions"])
 Me = Annotated[Member, Depends(current_member)]
+State = Annotated[ProjectState, Depends(state)]
 
 
 class StartSession(BaseModel):
@@ -110,3 +115,63 @@ async def terminal(ws: WebSocket, session_id: str):
     finally:
         reader.cancel()
         channel.unsubscribe(queue)
+
+
+# ---- what sessions found (Findings page, Sessions tab) -----------------------------------------------------------
+
+class _Camel(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+class EdgeMatchDto(_Camel):
+    edge: str
+    source: str
+    target: str
+    kind: str
+    status: str
+    attack: list[str]
+    on_campaign_path: bool
+
+
+class SessionResultDto(_Camel):
+    session_id: str
+    seq: int
+    technique: str
+    attack: list[str]
+    verdict: str
+    summary: str
+    output: list[str]
+    at: Timestamp
+    campaign_id: str
+    campaign_title: str
+    mode: str
+    operator: str
+    started_by: str
+    approved_by: str | None
+    session_state: str
+    edges: list[EdgeMatchDto]
+
+
+@router.get("/api/findings/sessions", response_model=list[SessionResultDto], response_model_by_alias=True)
+def session_findings(request: Request, me: Me, s: State):
+    """Every technique verdict of every session, newest first, with the graph edges it is evidence about."""
+    svc = services(request)
+    out = []
+    for sess in svc.sessions.sessions():
+        results = svc.sessions.results(sess.id)
+        if not results:
+            continue
+        try:
+            campaign = svc.governance.campaign(sess.campaign_id)
+            title, paths = campaign.title, campaign.paths
+            approver = campaign.approval.approver if campaign.approval else None
+        except Exception:
+            title, paths, approver = sess.campaign_id, [], None
+        for r in reversed(results):
+            edges = views.edges_for_attack(s.snapshot, s.graph, s.analysis, r.attack, paths)
+            out.append(SessionResultDto(
+                session_id=sess.id, seq=r.seq, technique=r.technique, attack=r.attack, verdict=r.verdict,
+                summary=r.summary, output=r.output, at=r.at, campaign_id=sess.campaign_id, campaign_title=title,
+                mode=sess.mode, operator=sess.operator, started_by=sess.started_by, approved_by=approver,
+                session_state=sess.state, edges=[EdgeMatchDto(**e.__dict__) for e in edges]))
+    return out

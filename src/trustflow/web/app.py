@@ -32,7 +32,7 @@ NOT_BUILT = """<!doctype html><html><head><meta charset="utf-8"><title>TrustFlow
 <pre>npm --prefix frontend ci
 npm --prefix frontend run build</pre>
 <p>Then reload this page.</p></body></html>"""
-EXPIRY_CHECK_SECONDS = 30
+EXPIRY_CHECK_SECONDS = 15
 
 
 def create_app(graph_path: str, connections_path: str, snapshots_dir: str | None = None,
@@ -70,10 +70,12 @@ def create_app(graph_path: str, connections_path: str, snapshots_dir: str | None
 
 
 async def _expire_sessions(app: FastAPI) -> None:
-    """A campaign's expiry is a hard stop: sessions past it are stopped and cleaned up."""
+    """Every few seconds: copy running sessions' event logs out of their sandboxes, then stop the expired ones
+    (a campaign's expiry is a hard stop)."""
     while True:
         await asyncio.sleep(EXPIRY_CHECK_SECONDS)
         try:
+            await asyncio.to_thread(app.state.validation.sessions.record_events)   # the log survives the container
             for s in await asyncio.to_thread(app.state.validation.sessions.expire):
                 app.state.terminals.close(s.id)
         except Exception:

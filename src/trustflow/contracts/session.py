@@ -97,4 +97,5 @@ class ToolEvent(_M):
     args: dict = Field(default_factory=dict)
     text: str = ""
     verdict: str | None = Field(default=None, description="holds | blocked | error, for tools that decide one")
+    attack: list[str] = Field(default_factory=list, description="ATT&CK ids of the technique the tool ran")
     live: bool = False

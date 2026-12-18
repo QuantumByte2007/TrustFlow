@@ -68,6 +68,14 @@
       "description": "holds | blocked | error, for tools that decide one",
       "title": "Verdict"
     },
+    "attack": {
+      "description": "ATT&CK ids of the technique the tool ran",
+      "items": {
+        "type": "string"
+      },
+      "title": "Attack",
+      "type": "array"
+    },
     "live": {
       "default": false,
       "title": "Live",

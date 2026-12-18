@@ -32,3 +32,10 @@
 
 /* the top bar's product name keeps its full width (the bar has room; Cloudscape would ellipsize it) */
 #tf-top [class*="awsui_identity_"] { flex-shrink: 0; }
+
+/* a tool's output, as the terminal showed it */
+.tf-output {
+  margin: 0; padding: 10px 12px; background: #0f141a; color: #d5dbdb; border-radius: 8px;
+  font: 12px/1.5 Monaco, Menlo, Consolas, "Courier New", monospace; white-space: pre-wrap; word-break: break-word;
+  max-height: 320px; overflow: auto;
+}

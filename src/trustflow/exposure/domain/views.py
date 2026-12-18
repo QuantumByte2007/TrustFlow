@@ -323,3 +323,37 @@ def node_detail(snap: GraphSnapshot, g: nx.DiGraph, res: Analysis, node_id: str)
         incoming=[ref(u, ed) for u, _, ed in g.in_edges(node_id, data=True)],
         outgoing=[ref(v, ed) for _, v, ed in g.out_edges(node_id, data=True)],
         paths=_refs(res, lambda p: node_id in p.nodes))
+
+
+# ---- validation sessions: which edges a technique's verdict is about -------------------------------------------
+
+@dataclass
+class EdgeMatch:
+    edge: str
+    source: str
+    target: str
+    kind: str
+    status: str
+    attack: list[str]
+    on_campaign_path: bool
+
+
+def attack_matches(edge_ids: list[str], technique_ids: list[str]) -> bool:
+    """T1552 on an edge matches a technique tested as T1552.007, and the reverse: same technique family."""
+    return any(a == t or t.startswith(a + ".") or a.startswith(t + ".") for a in edge_ids for t in technique_ids)
+
+
+def edges_for_attack(snap: GraphSnapshot, g: nx.DiGraph, res: Analysis, attack: list[str],
+                     campaign_paths: list[str]) -> list[EdgeMatch]:
+    """The edges a technique with these ATT&CK ids is evidence about, the ones on the campaign's paths first.
+    Informational: matching does not change an edge's status."""
+    if not attack:
+        return []
+    labels = path_labels(res)
+    on_paths = {h.edge for p in res.paths if labels.get(path_key(p)) in set(campaign_paths)
+                for h in path_hops(g, p)}
+    names = node_names(g)
+    out = [EdgeMatch(edge=e.id, source=names.get(e.from_.id, e.from_.id), target=names.get(e.to.id, e.to.id),
+                     kind=e.kind, status=e.status, attack=list(e.attack), on_campaign_path=e.id in on_paths)
+           for e in snap.edges if attack_matches(list(e.attack), attack)]
+    return sorted(out, key=lambda m: (not m.on_campaign_path, m.edge))

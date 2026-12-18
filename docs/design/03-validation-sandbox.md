@@ -106,7 +106,7 @@ The web terminal in manual mode shows a TrustFlow console, not a raw shell. Each
 - one: it runs;
 - several: the console lists them and asks the technician to pick one.
 
-The mapping is TrustFlow's own, in `sandbox/src/trustflow_sandbox/attack_map.yaml`, reviewed like code. (This
+The mapping is TrustFlow's own, in `src/trustflow/contracts/attack_map.yaml` (shared by the sandbox and the core), reviewed like code. (This
 section first assumed Stratus publishes technique ids; it publishes ATT&CK *tactics* only.) A parent id matches its
 sub-techniques: `T1098` matches `T1098.006`. Many ATT&CK ids have no Kubernetes technique at all: `T1010`
 (Application Window Discovery) is a desktop technique and is refused.

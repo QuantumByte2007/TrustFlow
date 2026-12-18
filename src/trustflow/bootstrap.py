@@ -44,6 +44,7 @@ def validation_services(*, connections_path: str | Path, team_path: str | Path, 
     from trustflow.validation.adapters.docker_sandbox import DockerProvisioner
     from trustflow.validation.adapters.json_sessions import JsonSessionRepository
     from trustflow.validation.adapters.kube_credentials import KubeExecCredentials
+    from trustflow.contracts.attack import attack_map
     from trustflow.validation.adapters.sandbox_config import load_sandbox_config
     from trustflow.validation.api import SessionService
 
@@ -59,7 +60,8 @@ def validation_services(*, connections_path: str | Path, team_path: str | Path, 
         budget = config.agents.budget
     sessions = SessionService(team, gov, KubeExecCredentials(conns, config),
                               DockerProvisioner(config, state / "sessions", signer.public_pem),
-                              JsonSessionRepository(state / "sessions"), agents=agents, agent_budget=budget)
+                              JsonSessionRepository(state / "sessions"), agents=agents, agent_budget=budget,
+                              attack_map=attack_map())
     secret_file = state / "cookie.key"
     if not secret_file.exists():
         state.mkdir(parents=True, exist_ok=True)
