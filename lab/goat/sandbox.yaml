@@ -6,3 +6,7 @@ targets:
     apiServer: https://trustflow-lab-control-plane:6443
     caFromKind: trustflow-lab
 limits: {memory: 1g, cpus: "1", pids: 256}
+agents:                                               # agentic mode: trustflow-agents serve --model qwen2.5:7b
+  url: http://127.0.0.1:5100
+  tokenFile: out/keys/agents.token                    # created by the runtime on first start; git ignores out/
+  budget: {maxSteps: 24, maxSeconds: 900}

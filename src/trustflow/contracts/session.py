@@ -83,6 +83,7 @@ class EventType(str, Enum):
     tool_output = "tool.output"  # one line of output, already redacted
     tool_finished = "tool.finished"
     tool_denied = "tool.denied"  # the scope guard refused the call
+    agent_note = "agent.note"    # the agent says what it does next and why (agentic mode only)
 
 
 class ToolEvent(_M):

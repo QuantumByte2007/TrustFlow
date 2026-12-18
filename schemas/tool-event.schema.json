@@ -6,7 +6,8 @@
         "tool.started",
         "tool.output",
         "tool.finished",
-        "tool.denied"
+        "tool.denied",
+        "agent.note"
       ],
       "title": "EventType",
       "type": "string"

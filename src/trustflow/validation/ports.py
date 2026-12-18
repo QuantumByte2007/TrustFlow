@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from trustflow.contracts.agent import AgentRun, AgentStatus
 from trustflow.contracts.campaign import Campaign
 from trustflow.contracts.session import SignedPolicy
 
@@ -86,3 +87,13 @@ class SessionRepository(Protocol):
     def save_events(self, session_id: str, jsonl: str) -> None: ...
 
     def save_secret(self, session_id: str, name: str, value: str) -> None: ...
+
+
+class AgentLauncher(Protocol):
+    """The agent runtime, as sessions see it (docs/design/modules/agents.md)."""
+
+    def start(self, run: AgentRun) -> AgentStatus: ...
+
+    def cancel(self, session_id: str) -> AgentStatus | None: ...
+
+    def status(self, session_id: str) -> AgentStatus | None: ...

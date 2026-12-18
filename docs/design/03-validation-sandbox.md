@@ -285,12 +285,13 @@ the policy. An agent never holds the approver role (already enforced in `team.ya
 | Piece | State |
 | --- | --- |
 | Signed session policy | `contracts/session.py`; issued by `governance` (`trustflow session-policy`), Ed25519, checked by the sandbox at start |
-| MCP server | `sandbox/`: stdio and streamable HTTP with a session bearer token. Tools: `session_status`, `attack_resolve`, `stratus_list/show/warmup/detonate/cleanup`, `kubescape_scan`, `kubectl_get` |
+| MCP server | `sandbox/`: stdio and streamable HTTP with a session bearer token. Tools: `session_status`, `attack_resolve`, `stratus_list/show/warmup/detonate/cleanup`, `kubescape_scan`, `kubectl_get`, and in agentic sessions `agent_note` (the agent's reasoning, recorded as an `agent.note` event, redacted, changes nothing) |
 | Pipeline | Stop/expiry, allowlist, argument schema, scope, run with timeout, redaction, verdict, events (`/work/events.jsonl`) |
 | Console | `help`, `techniques`, `show`, `launch <id> [--live]`, `cleanup`, `scan kubescape`, `get`, `status`, `exit`. No shell |
 | Image | `sandbox/Dockerfile`: pinned Stratus, Kubescape, kubectl, Terraform; checksums verified; Terraform provider and Kubescape frameworks baked in (no internet needed); non-root, read-only root |
 | Lab | `lab/sandbox/`: scoped ServiceAccount, 30-minute tokens, `session.sh` for manual and agentic mode. Tested: `T1611` holds, `T1098.006` blocked by RBAC, Stop, cleanup |
-| Not yet | `kubehound_*` (needs its graph database), `kit_run_check` (needs the PoC kit in the image), image scanning in CI, the agent runtime (step 8) |
+| Not yet | `kubehound_*` (needs its graph database), `kit_run_check` (needs the PoC kit in the image), image scanning in CI |
+| Agent runtime | `agents/` (step 8): see [modules/agents.md](modules/agents.md), section "As built" |
 
 ### Steps 6 and 7: campaigns, sessions and the web terminal
 

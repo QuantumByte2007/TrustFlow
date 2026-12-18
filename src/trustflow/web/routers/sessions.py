@@ -28,7 +28,17 @@ def _out(s) -> dict:
 
 @router.get("/api/sessions")
 def sessions(request: Request, me: Me):
-    return [_out(s) for s in services(request).sessions.sessions()]
+    svc = services(request).sessions
+    return [_out(svc.with_agent(s)) for s in svc.sessions()]
+
+
+@router.get("/api/sessions/{session_id}")
+def session(session_id: str, request: Request, me: Me):
+    svc = services(request).sessions
+    try:
+        return _out(svc.with_agent(svc.session(session_id)))
+    except LookupError as exc:
+        raise HTTPException(404, str(exc))
 
 
 @router.post("/api/sessions")

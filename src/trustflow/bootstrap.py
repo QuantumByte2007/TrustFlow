@@ -52,9 +52,14 @@ def validation_services(*, connections_path: str | Path, team_path: str | Path, 
     signer = Ed25519FileSigner(key_path)
     config = load_sandbox_config(sandbox_path)
     gov = Governance(conns, team, JsonCampaignRepository(state / "campaigns"), signer)
+    agents, budget = None, None
+    if config.agents:
+        from trustflow.validation.adapters.http_agents import HttpAgentLauncher
+        agents = HttpAgentLauncher(config.agents.url, config.agents.token_file)
+        budget = config.agents.budget
     sessions = SessionService(team, gov, KubeExecCredentials(conns, config),
                               DockerProvisioner(config, state / "sessions", signer.public_pem),
-                              JsonSessionRepository(state / "sessions"))
+                              JsonSessionRepository(state / "sessions"), agents=agents, agent_budget=budget)
     secret_file = state / "cookie.key"
     if not secret_file.exists():
         state.mkdir(parents=True, exist_ok=True)

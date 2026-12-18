@@ -97,3 +97,36 @@ Rules and guardrails: [03-validation-sandbox.md](../03-validation-sandbox.md), s
 
 Agents are tested against a fake MCP server and a scripted `LLMProvider` (fixed replies), so the loop, the budget,
 the cancel and the cleanup are tested without a model or a cluster.
+
+## As built (step 8)
+
+| Piece | Where | Notes |
+| --- | --- | --- |
+| Service | `agents/src/trustflow_agents/service.py`, `trustflow-agents serve` | `127.0.0.1:5100`, bearer token in `out/keys/agents.token` (created on first start). `POST /agents/run`, `POST /agents/{session}/cancel`, `GET /agents/{session}`, `GET /health` |
+| Contract | `trustflow/contracts/agent.py` | `AgentRun` (session, campaign, techniques, paths, MCP URL and token, budget), `AgentStatus` |
+| Core side | `validation/ports.py` `AgentLauncher`, `validation/adapters/http_agents.py` | `SessionService.start` hands a ready agentic sandbox to the runtime; `stop` cancels the agent before cleanup. If the runtime is down, the session stays up with a warning and Stop cleans it |
+| LLM | `llm.py`: `LLMProvider` port, `OllamaProvider` | `/api/chat` with tools, temperature 0, `num_ctx` 8192. Calls written as JSON text are accepted when they name an offered tool |
+| Tools | `toolbox.py`: `Toolbox` port, `McpToolbox`, `connect_http` | MCP SDK 2.3, `mode="legacy"`. The model is not offered `agent_note`, `kubescape_scan` or `stratus_list` |
+| Loop | `validator.py` | See below |
+
+Event stream: instead of redis, the agent writes its reasoning through the sandbox's `agent_note` tool, so it lands
+in the session's `events.jsonl` with every tool call, redacted, and the agent still has no channel but MCP.
+
+What the loop guarantees, whatever the model does:
+
+- one tool call per turn; unknown tools and repeated identical calls (a third time) are answered, not run;
+- the verdict of a technique is the one `stratus_detonate` returned, never the model's words;
+- the run ends when every technique has a verdict, when the model answers starting with `DONE`, when the step or
+  time budget is spent (`sandbox.yaml`, `agents.budget`), or when the session is stopped;
+- it runs `stratus_cleanup technique=all` if it touched the cluster, unless the session was stopped (the core's
+  Stop cleans up then);
+- every step and its reason are in the terminal as `agent.note` lines.
+
+Model choice (`lab/agents/model_check.py`, simulated cluster, 3 techniques, RTX 4050 6 GB):
+
+| Model | Runs with every verdict right | Steps | Notes |
+| --- | --- | --- | --- |
+| `qwen2.5:7b` | 3 of 3 | 3 | 14–40 s a run once loaded. The default |
+| `mistral:7b` | 0 of 3 | 1 | Describes the plan in prose instead of calling tools |
+
+The model is a `--model` option: a bigger model on a GPU server is a configuration change, not a code change.

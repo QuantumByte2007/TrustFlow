@@ -86,8 +86,8 @@ when likelihoods shift by +/-0.2, and the UI says so.
 - Collector adapters beyond Kubescape (KubeHound, Trivy, cloud IAM, GitOps, Hubble). KubeHound first: Kubescape
   misses RBAC paths through wildcard Roles (see `lab/README.md`).
 - The intended graph from contracts and the drift view, with the compiler (axis 2).
-- The rest of sandbox validation (ADR 0006): KubeHound and kit tools in the sandbox, Ollama red-team agents
-  (step 8), OIDC login (local accounts today).
+- The rest of sandbox validation (ADR 0006): KubeHound and kit tools in the sandbox, recon and reporter agents
+  (the validator agent is here), OIDC login (local accounts today).
 - Snapshot history, SLA clocks over time, Postgres store (ADR 0002).
 - Known model limit: the graph is OR-only. An edge needing two things at once is a conditional edge with a
   precondition likelihood, not an AND node.

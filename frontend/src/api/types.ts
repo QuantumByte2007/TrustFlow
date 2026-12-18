@@ -168,6 +168,11 @@ export type SessionState =
 export interface Session {
   id: string; campaignId: string; mode: "manual" | "agentic"; operator: string; startedBy: string;
   state: SessionState; container: string | null; mcpUrl: string | null; expiresAt: string | null;
-  leftovers: string[]; error: string | null;
+  leftovers: string[]; error: string | null; agent: AgentStatus | null;
   history: { from: string; to: string; at: string; by: string; note: string }[];
+}
+
+export interface AgentStatus {
+  sessionId: string; state: "running" | "finished" | "cancelled" | "failed"; steps: number;
+  verdicts: Record<string, string>; detail: string;
 }

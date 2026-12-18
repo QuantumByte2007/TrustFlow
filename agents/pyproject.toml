@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trustflow-agents"
+version = "0.1.0.dev0"
+description = "TrustFlow agent runtime: red-team agents that validate attack paths through a session's MCP server"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0 (proposed, see docs/adr/0004-licence.md)" }
+# Depends on the core distribution for trustflow.contracts only; import-linter keeps it that way.
+dependencies = ["trustflow", "mcp>=2.3,<3", "fastapi>=0.110", "uvicorn>=0.29"]
+
+[project.scripts]
+trustflow-agents = "trustflow_agents.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

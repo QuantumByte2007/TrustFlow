@@ -5,10 +5,10 @@ from trustflow.validation.domain.engine import (KIT_RESULT_TO_VERDICT, CheckCove
 from trustflow.validation.domain.evidence import evidence_of
 from trustflow.validation.domain.sessions import (InvalidTransition, NotAllowed, Session, SessionService,
                                                SessionState)
-from trustflow.validation.ports import (CheckRunner, CleanupReport, CredentialIssuer, PolicySource, Sandbox,
+from trustflow.validation.ports import (AgentLauncher, CheckRunner, CleanupReport, CredentialIssuer, PolicySource, Sandbox,
                                         SandboxProvisioner, SessionRepository, Stream)
 
-__all__ = ["KIT_RESULT_TO_VERDICT", "CheckCoverage", "CheckRunner", "CleanupReport", "CredentialIssuer",
+__all__ = ["AgentLauncher", "KIT_RESULT_TO_VERDICT", "CheckCoverage", "CheckRunner", "CleanupReport", "CredentialIssuer",
            "InvalidTransition", "NotAllowed", "Plan", "PlannedCheck", "PolicySource", "Project", "Sandbox",
            "SandboxProvisioner", "Session", "SessionRepository", "SessionService", "SessionState", "Stream",
            "demo_runner", "evidence_of", "kit_runner", "plan", "playbook_coverage", "run"]

@@ -52,6 +52,10 @@ class ToolPipeline:
             self.events.emit(EventType.tool_denied, tool=name, args=raw_args, text="; ".join(refused))
             return ToolResult(ok=False, summary="refused: " + "; ".join(refused), data={"refused": refused})
         assert tool is not None and args is not None
+        if getattr(tool, "note", False):
+            text = redact(args.text)
+            self.events.emit(EventType.agent_note, tool=name, text=text)
+            return ToolResult(ok=True, summary="noted")
         shown_args = args.model_dump(exclude_defaults=True)
         self.events.emit(EventType.tool_started, tool=name, args=shown_args, live=tool.live)
         self.state.count(name)

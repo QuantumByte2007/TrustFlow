@@ -12,10 +12,12 @@ from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from trustflow.contracts.agent import AgentBudget, AgentRun, AgentStatus
 from trustflow.contracts.session import SessionMode
 from trustflow.contracts.validation import Role, Team
 from trustflow.governance.api import PolicyRefused
-from trustflow.validation.ports import CredentialIssuer, PolicySource, SandboxProvisioner, SessionRepository
+from trustflow.validation.ports import (AgentLauncher, CredentialIssuer, PolicySource, SandboxProvisioner,
+                                        SessionRepository)
 
 
 class SessionState(str, Enum):
@@ -58,6 +60,7 @@ class Session(BaseModel):
     expires_at: datetime | None = Field(default=None, alias="expiresAt")
     leftovers: list[str] = Field(default_factory=list)
     error: str | None = None
+    agent: AgentStatus | None = Field(default=None, description="agentic mode: the agent's progress")
     history: list[Transition] = Field(default_factory=list)
 
     @property
@@ -82,9 +85,11 @@ class NotAllowed(PermissionError):
 class SessionService:
     def __init__(self, team: Team, policies: PolicySource, credentials: CredentialIssuer,
                  provisioner: SandboxProvisioner, sessions: SessionRepository,
-                 now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)):
+                 now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+                 agents: AgentLauncher | None = None, agent_budget: AgentBudget | None = None):
         self.team, self.policies, self.credentials = team, policies, credentials
         self.provisioner, self.repo, self.now = provisioner, sessions, now
+        self.agents, self.agent_budget = agents, agent_budget or AgentBudget()
 
     # ---- reading ----
     def sessions(self) -> list[Session]:
@@ -94,6 +99,15 @@ class SessionService:
         s = self.repo.get(session_id)
         if s is None:
             raise LookupError(f"no session {session_id}")
+        return s
+
+    def with_agent(self, s: Session) -> Session:
+        """A running agentic session, with its agent's live progress (not saved: the runtime holds it)."""
+        if self.agents and s.mode == SessionMode.agentic.value and s.state == SessionState.ready.value:
+            try:
+                s.agent = self.agents.status(s.id) or s.agent
+            except Exception:
+                pass
         return s
 
     def _roles(self, member_id: str) -> set[str]:
@@ -135,8 +149,24 @@ class SessionService:
         except Exception as exc:
             s.error = f"{type(exc).__name__}: {exc}"
             s.move(SessionState.failed, "core", self.now(), note=s.error)
+        if agentic and s.state == SessionState.ready.value:
+            self._start_agent(s, campaign, signed.policy.techniques, token)
         self.repo.save(s)
         return s
+
+    def _start_agent(self, s: Session, campaign, techniques: list[str], token: str | None) -> None:
+        """The sandbox is up: hand it to the agent. If no agent can start, the session stays up so the
+        technician sees why and presses Stop; nothing has touched the cluster yet."""
+        if self.agents is None:
+            s.error = "no agent runtime is configured (sandbox.yaml, agents): stop this session"
+            return
+        run = AgentRun(session_id=s.id, campaign_id=campaign.id, title=campaign.title, live=campaign.live,
+                       techniques=techniques, paths=campaign.paths, mcp_url=s.mcp_url, mcp_token=token,
+                       budget=self.agent_budget)
+        try:
+            s.agent = self.agents.start(run)
+        except Exception as exc:
+            s.error = f"the agent did not start: {exc}"
 
     # ---- stopping (7.3: does not rely on anyone inside the sandbox cooperating) ----
     def can_stop(self, s: Session, by: str) -> bool:
@@ -150,6 +180,11 @@ class SessionService:
             return s                                   # already stopping, stopped or never started
         s.move(SessionState.stopping, by, self.now(), note)
         self.repo.save(s)
+        if self.agents and s.mode == SessionMode.agentic.value:
+            try:                                       # best effort: the sandbox refuses the agent from now on anyway
+                s.agent = self.agents.cancel(s.id) or s.agent
+            except Exception as exc:
+                s.error = f"agent not cancelled: {exc}"
         try:
             self.provisioner.stop(s.container)         # the sandbox now refuses everything but cleanup
         except Exception as exc:

@@ -38,7 +38,7 @@ pythonpath = ["src"]
 
 # Coupling rules of ADR 0005 (docs/design/02-architecture.md, section 5). Run: lint-imports
 [tool.importlinter]
-root_packages = ["trustflow", "trustflow_sandbox"]
+root_packages = ["trustflow", "trustflow_sandbox", "trustflow_agents"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -108,7 +108,14 @@ forbidden_modules = ["trustflow.exposure", "trustflow.discovery", "trustflow.gov
                      "trustflow.findings", "trustflow.web", "trustflow.cli", "trustflow.bootstrap"]
 
 [[tool.importlinter.contracts]]
-name = "the core never imports the sandbox"
+name = "the core never imports the sandbox or the agents"
 type = "forbidden"
 source_modules = ["trustflow"]
-forbidden_modules = ["trustflow_sandbox"]
+forbidden_modules = ["trustflow_sandbox", "trustflow_agents"]
+
+[[tool.importlinter.contracts]]
+name = "the agents depend on the core's contracts only, and reach the sandbox through MCP only"
+type = "forbidden"
+source_modules = ["trustflow_agents"]
+forbidden_modules = ["trustflow.exposure", "trustflow.discovery", "trustflow.governance", "trustflow.validation",
+                     "trustflow.findings", "trustflow.web", "trustflow.cli", "trustflow.bootstrap", "trustflow_sandbox"]

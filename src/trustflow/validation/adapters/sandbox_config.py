@@ -6,6 +6,8 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from trustflow.contracts.agent import AgentBudget
+
 
 class _M(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
@@ -24,10 +26,17 @@ class Limits(_M):
     pids: int = 256
 
 
+class Agents(_M):
+    url: str = Field(description="the agent runtime (trustflow-agents serve), e.g. http://127.0.0.1:5100")
+    token_file: str = Field(alias="tokenFile", description="shared bearer token; the runtime creates it")
+    budget: AgentBudget = AgentBudget()
+
+
 class SandboxConfig(_M):
     image: str
     targets: dict[str, Target] = Field(description="by connection id")
     limits: Limits = Limits()
+    agents: Agents | None = Field(default=None, description="agentic mode; without it agentic sessions cannot run")
 
 
 def load_sandbox_config(path: str | Path) -> SandboxConfig:

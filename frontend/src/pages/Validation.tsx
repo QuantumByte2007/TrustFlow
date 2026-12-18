@@ -12,11 +12,12 @@ import FormField from "@cloudscape-design/components/form-field";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
-import type { Campaign, Session } from "../api/types";
+import type { AgentStatus, Campaign, Session } from "../api/types";
 import { useApi } from "../api/useApi";
 import { errorText, useAuth, useFlash, usePanel } from "../app/context";
 import { Section } from "../components/details/common";
-import { CampaignStatus, Mono, SessionStateStatus, when, ago } from "../components/format";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
+import { CampaignStatus, Mono, SessionStateStatus, VerdictStatus, when, ago } from "../components/format";
 import { Empty, Info } from "../components/page";
 import Terminal from "../components/Terminal";
 
@@ -185,7 +186,33 @@ export function Campaigns() {
 
 // ---- sessions -------------------------------------------------------------------------------------------------------
 
-function SessionDetail({ s, onChanged }: { s: Session; onChanged: () => void }) {
+const AGENT_STATE: Record<AgentStatus["state"], ["in-progress" | "success" | "stopped" | "error", string]> = {
+  running: ["in-progress", "Agent running"], finished: ["success", "Agent finished"],
+  cancelled: ["stopped", "Agent stopped"], failed: ["error", "Agent failed"],
+};
+
+function AgentProgress({ agent }: { agent: AgentStatus }) {
+  const [type, label] = AGENT_STATE[agent.state] ?? ["info", agent.state];
+  const verdicts = Object.entries(agent.verdicts);
+  return (
+    <SpaceBetween size="s" direction="horizontal" alignItems="center">
+      <StatusIndicator type={type}>{label}</StatusIndicator>
+      <Box variant="small">{agent.steps} step{agent.steps === 1 ? "" : "s"}{agent.detail ? ` · ${agent.detail}` : ""}</Box>
+      {verdicts.map(([t, v]) => (
+        <SpaceBetween key={t} size="xxs" direction="horizontal" alignItems="center">
+          <Mono>{t.split(".").pop()}</Mono><VerdictStatus verdict={v} />
+        </SpaceBetween>
+      ))}
+    </SpaceBetween>
+  );
+}
+
+function SessionDetail({ s: first, onChanged }: { s: Session; onChanged: () => void }) {
+  // the row the panel opened from is a snapshot: follow the session itself while it runs
+  const [following, setFollowing] = useState(ACTIVE.has(first.state));
+  const live = useApi<Session>(`/api/sessions/${first.id}`, following ? 3000 : 0);
+  const s = live.data ?? first;
+  useEffect(() => setFollowing(ACTIVE.has(s.state)), [s.state]);
   const flash = useFlash();
   const [stopping, setStopping] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -210,7 +237,9 @@ function SessionDetail({ s, onChanged }: { s: Session; onChanged: () => void }) 
         {s.mcpUrl && <Box variant="small">MCP <Mono>{s.mcpUrl}</Mono></Box>}
         {ACTIVE.has(s.state) && <Button iconName="close" loading={stopping} onClick={() => setConfirm(true)}>Stop</Button>}
       </SpaceBetween>
-      {s.error && <Alert type="error" header="The session failed">{s.error}</Alert>}
+      {s.agent && <AgentProgress agent={s.agent} />}
+      {s.error && <Alert type={s.state === "failed" ? "error" : "warning"}
+        header={s.state === "failed" ? "The session failed" : "Needs your attention"}>{s.error}</Alert>}
       {s.leftovers.length > 0 && <Alert type="warning" header="Cleanup left something behind">{s.leftovers.join(", ")}</Alert>}
       {s.state !== "failed" && <Terminal sessionId={s.id} height={320} />}
       <Modal

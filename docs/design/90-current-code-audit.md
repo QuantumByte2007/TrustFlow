@@ -62,7 +62,7 @@ Each step is one pull request and keeps the tests green. S = under half a day, M
 | 5 | ✅ **Sandbox image**: MCP server with `stratus_*`, `kubescape_scan`, `kubectl_get`, `attack_resolve`; console with `launch`, `cleanup`, `status`; signed session policy; tested against the kind lab. `kit_run_check` and KubeHound still to add | A13 | L | done (see 03-validation-sandbox.md, section 9) |
 | 6 | ✅ Login, campaigns and signed approvals in `governance`. Local accounts (scrypt, `users.yaml`) behind the `AccountStore` port; OIDC is a later adapter | A12 | M | done |
 | 7 | ✅ `validation` sessions: Docker provisioner, event stream, terminal gateway, Stop, expiry; manual and agentic (watch + Stop) end to end. Events are followed from the session's file (`tail -F`) behind the `Stream` port instead of redis | | L | done |
-| 8 | `agents`: runtime, Ollama provider, validator agent; agentic mode end to end | | L | after 7 |
+| 8 | ✅ `agents/` (`trustflow_agents`): runtime as its own service (`trustflow-agents serve`), Ollama provider, validator agent with step and time budget, Stop and cleanup kept by the loop; the core starts and cancels it through the `AgentLauncher` port. The agent's reasoning reaches the terminal through the sandbox's `agent_note` tool. `qwen2.5:7b` is the default model (see `lab/agents/model_check.py`) | | L | done |
 
 Steps 0 to 4 are the refactor; steps 5 to 8 are the new validation. Step 5 needs nothing from the refactor, so the
 validation owner can start it now while the refactor goes on.

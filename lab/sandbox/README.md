@@ -38,7 +38,7 @@ lab/sandbox/session.sh mcp      # prints the URL and the bearer token
 ```
 
 Connect an MCP client to `http://127.0.0.1:8811/mcp` with `Authorization: Bearer <token>` (with the Python SDK
-2.3, use `mode="legacy"`). The agent runtime (migration step 8) will do exactly this.
+2.3, use `mode="legacy"`). The agent runtime (`trustflow-agents`) does exactly this.
 
 **Stop**: `docker exec <container> trustflow-sandbox stop`. From then on only `stratus_cleanup` and
 `session_status` run. Every call, output line and refusal is in `/work/events.jsonl` inside the container.
@@ -64,8 +64,22 @@ Then on http://127.0.0.1:5000/#sessions:
 1. `technician` requests a campaign (manual or agentic, live or not, the techniques).
 2. `lab-owner` logs in and approves it. You cannot approve your own campaign.
 3. `technician` starts the session. Manual: the terminal opens, type `help`, `launch T1611 --live`. Agentic: the
-   terminal shows the agent's tool calls as they happen; the MCP address is in the session row, and the agent's
-   token is in `out/lab-web/state/sessions/<id>/mcp-token` while the session lives.
+   agent runtime gets the session and the terminal shows its reasoning (magenta `#` lines), each tool call and each
+   verdict as they happen. The panel shows the agent's progress and verdicts.
 4. Stop ends it: cleanup runs and the container is removed. `exit` in the console does the same.
 
-`lab/goat/sandbox.yaml` says which image to run and how the container reaches the lab's API server.
+Agentic sessions need the agent runtime running next to the dashboard (Ollama with the model pulled):
+
+```bash
+ollama pull qwen2.5:7b
+trustflow-agents serve --port 5100 --model qwen2.5:7b --token-file out/keys/agents.token
+```
+
+Try a model without a cluster or an approval first (simulated stratus answers, real model, real MCP server):
+
+```bash
+python lab/agents/model_check.py --model qwen2.5:7b --runs 3
+```
+
+`lab/goat/sandbox.yaml` says which image to run, how the container reaches the lab's API server, and where the
+agent runtime is (`agents:`).

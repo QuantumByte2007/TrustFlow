@@ -14,7 +14,8 @@ from collections.abc import Callable
 
 MAX_BUFFER_CHUNKS = 5000
 
-DIM, CYAN, RED, GREEN, YELLOW, RESET = "\x1b[2m", "\x1b[36m", "\x1b[31m", "\x1b[32m", "\x1b[33m", "\x1b[0m"
+DIM, CYAN, RED, GREEN, YELLOW, MAGENTA, RESET = ("\x1b[2m", "\x1b[36m", "\x1b[31m", "\x1b[32m", "\x1b[33m",
+                                                 "\x1b[35m", "\x1b[0m")
 VERDICT_COLOUR = {"holds": RED, "blocked": GREEN, "error": YELLOW}   # red: the attack step worked
 
 
@@ -35,6 +36,8 @@ class EventRenderer:
         if t == "tool.finished":
             v = e.get("verdict")
             return f"  => {VERDICT_COLOUR.get(v, '')}{e.get('text', '')}{RESET if v else ''}"
+        if t == "agent.note":
+            return f"{MAGENTA}# {e.get('text', '')}{RESET}"
         if t == "tool.denied":
             return f"{YELLOW}! refused {tool} {args}: {e.get('text', '')}{RESET}"
         return f"{DIM}{e.get('text', '')}{RESET}"
