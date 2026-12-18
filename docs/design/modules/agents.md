@@ -127,6 +127,6 @@ Model choice (`lab/agents/model_check.py`, simulated cluster, 3 techniques, RTX 
 | Model | Runs with every verdict right | Steps | Notes |
 | --- | --- | --- | --- |
 | `qwen2.5:7b` | 3 of 3 | 3 | 14–40 s a run once loaded. The default |
-| `mistral:7b` | 0 of 3 | 1 | Describes the plan in prose instead of calling tools |
+| `mistral:7b` | 0 of 5 | 12 (budget spent) | Never calls a tool through Ollama's tool calling, even when nudged: writes the plan in prose. About 10 min a run |
 
 The model is a `--model` option: a bigger model on a GPU server is a configuration change, not a code change.
