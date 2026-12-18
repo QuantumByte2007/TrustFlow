@@ -18,6 +18,9 @@ class Target(_M):
     api_server: str = Field(alias="apiServer", description="the cluster's API as the sandbox sees it")
     ca_file: str | None = Field(default=None, alias="caFile")
     ca_from_kind: str | None = Field(default=None, alias="caFromKind", description="kind cluster to read the CA from")
+    ca_from_context: str | None = Field(default=None, alias="caFromContext",
+                                        description="kubectl context to read the CA from (any cluster flavour)")
+    kubeconfig: str | None = Field(default=None, description="kubeconfig holding that context; default: kubectl's")
 
 
 class Limits(_M):
@@ -39,5 +42,9 @@ class SandboxConfig(_M):
     agents: Agents | None = Field(default=None, description="agentic mode; without it agentic sessions cannot run")
 
 
-def load_sandbox_config(path: str | Path) -> SandboxConfig:
-    return SandboxConfig.model_validate(yaml.safe_load(Path(path).read_text(encoding="utf-8")))
+def load_sandbox_config(path: str | Path, default_agents: dict | None = None) -> SandboxConfig:
+    """sandbox.yaml; a workspace's `agents:` section applies when the file has none."""
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    if default_agents and not data.get("agents"):
+        data["agents"] = default_agents
+    return SandboxConfig.model_validate(data)

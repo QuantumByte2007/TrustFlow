@@ -19,11 +19,20 @@ class KubeExecCredentials:
         if t.ca_file:
             import base64
             return base64.b64encode(Path(t.ca_file).read_bytes()).decode()
+        if t.ca_from_context:
+            argv = ["kubectl", "--context", t.ca_from_context, "config", "view", "--raw", "--minify", "--flatten",
+                    "-o", "jsonpath={.clusters[0].cluster.certificate-authority-data}"]
+            if t.kubeconfig:
+                argv[1:1] = ["--kubeconfig", t.kubeconfig]
+            ca = subprocess.run(argv, capture_output=True, text=True, check=True, timeout=30).stdout.strip()
+            if not ca:
+                raise ValueError(f"target {connection_id}: context {t.ca_from_context} has no embedded CA")
+            return ca
         if t.ca_from_kind:
             out = subprocess.run(["kind", "get", "kubeconfig", "--name", t.ca_from_kind, "--internal"],
                                  capture_output=True, text=True, check=True, timeout=30).stdout
             return yaml.safe_load(out)["clusters"][0]["cluster"]["certificate-authority-data"]
-        raise ValueError(f"target {connection_id}: give caFile or caFromKind")
+        raise ValueError(f"target {connection_id}: give caFile, caFromContext or caFromKind")
 
     def kubeconfig(self, connection_id: str, ttl_seconds: int) -> str:
         conn = self.connections[connection_id]

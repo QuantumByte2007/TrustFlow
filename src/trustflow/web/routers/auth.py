@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from trustflow.contracts.validation import Member
-from trustflow.web.security import COOKIE, TTL_SECONDS, current_member, services
+from trustflow.web.security import COOKIE, TTL_SECONDS, auth, current_member
 
 router = APIRouter(prefix="/api", tags=["auth"])
 
@@ -23,7 +23,9 @@ def _me(m: Member) -> dict:
 
 @router.post("/login")
 def login(body: Login, request: Request, response: Response):
-    svc = services(request)
+    svc = auth(request.app)
+    if svc is None:
+        raise HTTPException(404, "logins are not enabled on this server")
     m = svc.team.get(body.member)
     if not svc.accounts.verify(body.member, body.password) or m is None or m.kind != "human":
         raise HTTPException(401, "wrong member or password")

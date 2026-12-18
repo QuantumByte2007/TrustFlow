@@ -33,27 +33,34 @@ kubectl $C get pods -A                                       # wait until all ar
 
 Goat's home page, on localhost only: `kubectl --context kind-trustflow-lab port-forward --address 127.0.0.1 deploy/kubernetes-goat-home-deployment 1234:80`
 
-## 3. Scan with Kubescape (1 min)
+## 3. A workspace with the lab as a project (2 min)
 
-Kubescape runs as a container on kind's Docker network (the Windows binary can hang on first run):
-
-```bash
-kind get kubeconfig --name trustflow-lab --internal > out/lab/kubeconfig-internal
-docker run --rm --network kind -e KS_SKIP_UPDATE_CHECK=true -e KUBECONFIG=/kube/config \
-  -v "$PWD/out/lab/kubeconfig-internal:/kube/config:ro" -v "$PWD/out/lab:/out" \
-  quay.io/kubescape/kubescape-cli:latest scan --format json --format-version v2 --output /out/kubescape-goat.json
-```
-
-On Git Bash for Windows, prefix the `docker run` with `MSYS_NO_PATHCONV=1`.
-
-## 4. Analyse and view
+The lab is one project of a workspace (ADR 0007); nothing below is specific to kind except the context's name.
 
 ```bash
-trustflow adapt kubescape out/lab/kubescape-goat.json -o out/lab/kubescape-goat.yaml --name goat-lab
-trustflow merge out/lab/kubescape-goat.yaml lab/goat/declarations.yaml -o out/lab/goat.yaml --name goat-lab
-trustflow analyze out/lab/goat.yaml
-trustflow serve --graph out/lab/goat.yaml --connections lab/goat/connections.yaml --port 5000
+trustflow workspace init out/workspace --name "Purple team lab" --agents-url http://127.0.0.1:5100
+trustflow user-set technician --workspace out/workspace       # and lab-owner: password from stdin
+trustflow project add out/workspace --context kind-trustflow-lab --id goat --name "Kubernetes Goat (kind)" \
+  --apply-rbac                                                # the validator service account (any cluster)
+cp lab/goat/declarations.yaml out/workspace/projects/goat/    # what is valuable in Goat
 ```
+
+`project add` reads the API server and CA through kubectl and detects that a kind cluster is reached on the
+`kind` docker network at `https://trustflow-lab-control-plane:6443`. For another cluster, pass its context; check
+`--network` and `--api-server` if a container on this machine reaches it differently than kubectl does.
+
+## 4. Scan, analyse and view (1-2 min)
+
+```bash
+trustflow project scan out/workspace goat                     # Kubescape from the sandbox image, offline
+trustflow project link out/workspace fixtures/safeops         # optional: a second project to compare
+trustflow serve --workspace out/workspace --port 5000
+```
+
+The scan runs Kubescape in a hardened container on the cluster's docker network, with the context's own
+credentials written for that scan only, and keeps the previous `graph.yaml` in the project's `snapshots/`. The
+sandbox image must be built first ([sandbox/README.md](../sandbox/README.md)); or scan by hand and pass the
+report: `trustflow project scan out/workspace goat --report kubescape.json`.
 
 On Windows, ports 6932-9280 may be reserved by Hyper-V; hence `--port 5000`.
 

@@ -7,11 +7,35 @@ export class ApiError extends Error {
   }
 }
 
+// ---- the selected project (ADR 0007): /api/x is sent as /api/projects/{project}/x --------------------------
+
+let project: string | null = null;
+const WORKSPACE_WIDE = /^\/api\/(me|login|logout|workspace|projects)(\/|$|\?)/;
+
+export function setProject(p: string | null) {
+  project = p;
+}
+
+export function currentProject(): string | null {
+  return project;
+}
+
+/** The URL for the selected project. Workspace-wide calls (login, the project list) are left as they are. */
+export function scoped(url: string): string {
+  if (!project || !url.startsWith("/api/") || WORKSPACE_WIDE.test(url)) return url;
+  return `/api/projects/${encodeURIComponent(project)}${url.slice(4)}`;
+}
+
+/** The terminal's WebSocket path for the selected project. */
+export function wsPath(path: string): string {
+  return project ? `/ws/projects/${encodeURIComponent(project)}${path}` : `/ws${path}`;
+}
+
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (method !== "GET") headers["X-TrustFlow"] = "1";
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const resp = await fetch(url, {
+  const resp = await fetch(scoped(url), {
     method, headers, credentials: "same-origin", body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await resp.text();

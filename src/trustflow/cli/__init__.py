@@ -123,8 +123,18 @@ def cmd_merge(args) -> int:
 def cmd_serve(args) -> int:
     import uvicorn
 
-    from trustflow.web.app import create_app
+    from trustflow.web.app import create_app, create_workspace_app
 
+    if args.workspace:
+        if args.graph or any((args.team, args.users, args.state, args.key, args.sandbox)):
+            print("--workspace takes everything from the workspace: drop --graph and the session options",
+                  file=sys.stderr)
+            return 1
+        uvicorn.run(create_workspace_app(args.workspace), host=args.host, port=args.port)
+        return 0
+    if not (args.graph and args.connections):
+        print("serve needs --workspace DIR, or --graph and --connections", file=sys.stderr)
+        return 1
     services = None
     session_opts = (args.team, args.users, args.state, args.key, args.sandbox)
     if any(session_opts):
@@ -143,6 +153,12 @@ def cmd_user_set(args) -> int:
     """Set a member's password for the web login. Read from stdin, never from the command line (shell history)."""
     import getpass
 
+    if args.workspace:
+        ws = bootstrap.load_workspace(args.workspace)
+        args.team, args.users = ws.team, ws.users
+    if not (args.team and args.users):
+        print("user-set needs --workspace, or --team and --users", file=sys.stderr)
+        return 1
     if bootstrap.load_team(args.team).get(args.member) is None:
         print(f"{args.member} is not in {args.team}", file=sys.stderr)
         return 1
@@ -298,15 +314,19 @@ def main(argv: list[str] | None = None) -> int:
     ad.add_argument("-o", "--output", required=True); ad.add_argument("--name"); ad.set_defaults(f=cmd_adapt)
     mg = sub.add_parser("merge"); mg.add_argument("inputs", nargs="+"); mg.add_argument("-o", "--output", required=True)
     mg.add_argument("--name", default="merged"); mg.set_defaults(f=cmd_merge)
-    v = sub.add_parser("serve"); v.add_argument("--graph", required=True); v.add_argument("--connections", required=True)
+    v = sub.add_parser("serve"); v.add_argument("--workspace", help="serve every project of a workspace (ADR 0007)")
+    v.add_argument("--graph"); v.add_argument("--connections")
     v.add_argument("--snapshots", help="folder of earlier snapshots for the history chart (default: <graph dir>/snapshots)")
     v.add_argument("--host", default="127.0.0.1"); v.add_argument("--port", type=int, default=8080); v.set_defaults(f=cmd_serve)
     g = v.add_argument_group("validation sessions (login, campaigns, sandboxes; all five or none)")
     g.add_argument("--team", help="team.yaml: who may log in, request, approve"); g.add_argument("--users", help="password hashes (trustflow user-set)")
     g.add_argument("--state", help="folder for campaigns, sessions and the cookie key")
     g.add_argument("--key", help="core's Ed25519 private key (trustflow keygen)"); g.add_argument("--sandbox", help="sandbox.yaml")
+    from trustflow.cli import workspace as workspace_cli
+    workspace_cli.register(sub)
     us = sub.add_parser("user-set", help="set a team member's web password (read from stdin)")
-    us.add_argument("member"); us.add_argument("--team", required=True); us.add_argument("--users", required=True)
+    us.add_argument("member"); us.add_argument("--workspace", help="the workspace's team and logins")
+    us.add_argument("--team"); us.add_argument("--users")
     us.set_defaults(f=cmd_user_set)
 
     # validation: plan -> run -> findings. A project dir holds graph.yaml, playbook.yaml, connections.yaml, team.yaml.

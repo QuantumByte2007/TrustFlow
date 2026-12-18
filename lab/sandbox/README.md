@@ -12,7 +12,7 @@ docker build -f sandbox/Dockerfile -t trustflow-sandbox:dev .
 lab/sandbox/session.sh
 ```
 
-The script applies [validator-rbac.yaml](validator-rbac.yaml), mints a 30-minute token for the
+The script applies [validator-rbac.yaml](../../src/trustflow/workspace/validator-rbac.yaml), mints a 30-minute token for the
 `trustflow-validator` ServiceAccount, issues a session policy signed with `out/keys/policy-signing.key`
 (`trustflow session-policy`, operator `technician`, approved by `lab-owner`), and starts the container
 hardened as ADR 0006 says: read-only root, `/work` on tmpfs, all capabilities dropped, no-new-privileges,
@@ -47,19 +47,20 @@ Check that nothing is left: `kubectl --context kind-trustflow-lab get ns | grep 
 
 ## From the web UI
 
-The same sessions, started and watched from the dashboard. Set a password for each person who logs in (read from
-the prompt, at least 12 characters; hashes go to `out/lab-web/users.yaml`, which git ignores):
+The same sessions, started and watched from the dashboard of the lab's workspace ([lab/README.md](../README.md),
+section 3). Each person who logs in needs a password (read from the prompt, at least 12 characters; the hashes go
+to the workspace's `users.yaml`, which git ignores):
 
 ```bash
-trustflow keygen -o out/keys                             # once, if not done already
-trustflow user-set technician --team lab/goat/team.yaml --users out/lab-web/users.yaml
-trustflow user-set lab-owner  --team lab/goat/team.yaml --users out/lab-web/users.yaml
-trustflow serve --graph out/lab/goat.yaml --connections lab/goat/connections.yaml --port 5000 \
-  --team lab/goat/team.yaml --users out/lab-web/users.yaml --state out/lab-web/state \
-  --key out/keys/policy-signing.key --sandbox lab/goat/sandbox.yaml
+trustflow user-set technician --workspace out/workspace
+trustflow user-set lab-owner  --workspace out/workspace
+trustflow serve --workspace out/workspace --port 5000
 ```
 
-Then on http://127.0.0.1:5000/#sessions:
+One project, one server, without a workspace, still works: `trustflow serve --graph ... --connections ... --team
+... --users ... --state ... --key ... --sandbox ...`.
+
+Then on http://127.0.0.1:5000, with the Goat project open (the project menu in the top bar), Validation:
 
 1. `technician` requests a campaign (manual or agentic, live or not, the techniques).
 2. `lab-owner` logs in and approves it. You cannot approve your own campaign.

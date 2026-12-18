@@ -21,6 +21,14 @@ lint-imports                                           # module coupling rules (
 trustflow analyze fixtures/safeops/graph.yaml          # paths, exposure, choke points, cheapest cut
 trustflow serve --graph fixtures/safeops/graph.yaml --connections fixtures/safeops/connections.yaml --port 5000
 # open http://127.0.0.1:5000   (port 8080 may be reserved on Windows with Hyper-V)
+
+# several labs side by side (ADR 0007): a workspace of projects, any kubectl context
+trustflow workspace init out/workspace --name "My labs"
+trustflow user-set technician --workspace out/workspace                 # password from stdin
+trustflow project add out/workspace --context <kubectl context>         # writes connection, sandbox target
+trustflow project scan out/workspace <project>                          # Kubescape -> graph.yaml
+trustflow project link out/workspace fixtures/safeops                   # a project folder kept elsewhere
+trustflow serve --workspace out/workspace --port 5000
 # UI development: `npm --prefix frontend run dev` (http://127.0.0.1:5173, proxies the API on port 5000)
 ```
 

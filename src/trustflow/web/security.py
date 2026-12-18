@@ -16,6 +16,7 @@ import time
 from fastapi import HTTPException, Request, WebSocket
 
 from trustflow.contracts.validation import Member
+from trustflow.web.projects import project_of
 
 COOKIE = "tf_session"
 TTL_SECONDS = 8 * 3600
@@ -46,22 +47,30 @@ class CookieSigner:
 
 
 def services(request: Request):
-    svc = getattr(request.app.state, "validation", None)
-    if svc is None:
-        raise HTTPException(404, "validation sessions are not enabled on this server (trustflow serve --sandbox ...)")
-    return svc
+    """The request's project's campaigns and sessions; 404 when that project cannot run any."""
+    p = project_of(request)
+    if p.validation is None:
+        why = p.error or "add a sandbox.yaml to the project, and logins to the workspace"
+        raise HTTPException(404, f"validation sessions are not enabled for project {p.id}: {why}")
+    return p.validation
+
+
+def auth(app):
+    """The workspace's people and logins, or None (a server without logins shows read-only views)."""
+    return getattr(app.state, "auth", None)
 
 
 def _member(app, cookie: str | None) -> Member | None:
-    svc = getattr(app.state, "validation", None)
-    if svc is None:
+    a = auth(app)
+    if a is None:
         return None
     member_id = app.state.cookies.read(cookie)
-    return svc.team.get(member_id) if member_id else None
+    return a.team.get(member_id) if member_id else None
 
 
 def current_member(request: Request) -> Member:
-    services(request)
+    if auth(request.app) is None:
+        raise HTTPException(404, "logins are not enabled on this server")
     m = _member(request.app, request.cookies.get(COOKIE))
     if m is None:
         raise HTTPException(401, "log in first")

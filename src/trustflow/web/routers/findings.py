@@ -10,7 +10,7 @@ from trustflow.web import dto
 from trustflow.web.routers.deps import state
 from trustflow.web.workspace import ProjectState
 
-router = APIRouter(prefix="/api", tags=["findings"])
+router = APIRouter(tags=["findings"])
 State = Annotated[ProjectState, Depends(state)]
 
 

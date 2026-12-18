@@ -1,12 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError } from "../api/client";
-import type { Me, ProjectInfo } from "../api/types";
+import type { Me, ProjectInfo, ProjectSummary } from "../api/types";
 import { useApi } from "../api/useApi";
 
-// ---- the project being looked at (one per server today; a switcher with workspaces in phase 2) ----------
+// ---- the workspace and the project being looked at (ADR 0007) ------------------------------------------------
 
 export const ProjectContext = createContext<ProjectInfo | undefined>(undefined);
 export const useProject = () => useContext(ProjectContext);
+
+interface Workspace {
+  name: string;
+  projects: ProjectSummary[];
+  current: ProjectSummary | undefined;
+  switchTo: (id: string) => void;
+  reload: () => void;
+}
+export const WorkspaceContext = createContext<Workspace>({
+  name: "TrustFlow", projects: [], current: undefined, switchTo: () => {}, reload: () => {},
+});
+export const useWorkspace = () => useContext(WorkspaceContext);
 
 // ---- who is logged in (only when the server runs with validation sessions) -----------------------------
 
@@ -69,8 +81,8 @@ export const useHelp = () => useContext(HelpContext);
 
 // ---- small helper for pages that need the project's data ---------------------------------------------------
 
-export function useProjectInfo() {
-  return useApi<ProjectInfo>("/api/project");
+export function useProjectInfo(load = true) {
+  return useApi<ProjectInfo>(load ? "/api/project" : null);
 }
 
 export function errorText(e: unknown): string {

@@ -42,4 +42,4 @@ def test_broken_file_keeps_last_good_state(project):
     graph.write_text("nodes: [this is not a snapshot", encoding="utf-8")
     _touch_later(graph)
     assert client.get("/api/overview").json() == before
-    assert app.state.workspace.last_error
+    assert app.state.projects.default.files.last_error

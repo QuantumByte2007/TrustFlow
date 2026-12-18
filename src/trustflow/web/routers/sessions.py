@@ -13,12 +13,14 @@ from trustflow.exposure.api import views
 from trustflow.governance.api import NotFound, PolicyRefused
 from trustflow.validation.api import NotAllowed
 from trustflow.web.dto import Timestamp
+from trustflow.web.projects import project_of
 from trustflow.web.routers.deps import state
 from trustflow.web.security import current_member, services, websocket_member
 from trustflow.web.session_evidence import proven_edges
 from trustflow.web.workspace import ProjectState
 
 router = APIRouter(tags=["sessions"])
+terminal_router = APIRouter(tags=["sessions"])   # mounted under /ws
 Me = Annotated[Member, Depends(current_member)]
 State = Annotated[ProjectState, Depends(state)]
 
@@ -32,13 +34,13 @@ def _out(s) -> dict:
     return s.model_dump(mode="json", by_alias=True)
 
 
-@router.get("/api/sessions")
+@router.get("/sessions")
 def sessions(request: Request, me: Me):
     svc = services(request).sessions
     return [_out(svc.with_agent(s)) for s in svc.sessions()]
 
 
-@router.get("/api/sessions/{session_id}")
+@router.get("/sessions/{session_id}")
 def session(session_id: str, request: Request, me: Me):
     svc = services(request).sessions
     try:
@@ -47,7 +49,7 @@ def session(session_id: str, request: Request, me: Me):
         raise HTTPException(404, str(exc))
 
 
-@router.post("/api/sessions")
+@router.post("/sessions")
 def start(body: StartSession, request: Request, me: Me):
     try:
         return _out(services(request).sessions.start(body.campaign_id, me.id))
@@ -59,7 +61,7 @@ def start(body: StartSession, request: Request, me: Me):
         raise HTTPException(403, str(exc))
 
 
-@router.post("/api/sessions/{session_id}/stop")
+@router.post("/sessions/{session_id}/stop")
 def stop(session_id: str, request: Request, me: Me):
     svc = services(request)
     try:
@@ -68,17 +70,25 @@ def stop(session_id: str, request: Request, me: Me):
         raise HTTPException(404, str(exc))
     except NotAllowed as exc:
         raise HTTPException(403, str(exc))
-    request.app.state.terminals.close(session_id)
+    project_of(request).terminals.close(session_id)
     return _out(s)
 
 
-@router.websocket("/ws/sessions/{session_id}/terminal")
+@terminal_router.websocket("/sessions/{session_id}/terminal")
 async def terminal(ws: WebSocket, session_id: str):
     member = websocket_member(ws)
     if member is None:
         await ws.close(code=4401)
         return
-    sessions = ws.app.state.validation.sessions
+    try:
+        project = project_of(ws)
+    except HTTPException:
+        await ws.close(code=4404)
+        return
+    if project.validation is None:
+        await ws.close(code=4404)
+        return
+    sessions = project.validation.sessions
     try:
         s = sessions.session(session_id)
     except LookupError:
@@ -88,7 +98,7 @@ async def terminal(ws: WebSocket, session_id: str):
     can_type = s.mode == "manual" and member.id == s.operator
     await ws.send_json({"type": "hello", "session": s.id, "mode": s.mode, "state": s.state, "operator": s.operator,
                         "canType": can_type})
-    hub = ws.app.state.terminals
+    hub = project.terminals
     try:
         channel = hub.get(s.id) or await asyncio.to_thread(hub.open, s, member.id)
     except (NotAllowed, PermissionError) as exc:
@@ -154,7 +164,7 @@ class SessionResultDto(_Camel):
     edges: list[EdgeMatchDto]
 
 
-@router.get("/api/findings/sessions", response_model=list[SessionResultDto], response_model_by_alias=True)
+@router.get("/findings/sessions", response_model=list[SessionResultDto], response_model_by_alias=True)
 def session_findings(request: Request, me: Me, s: State):
     """Every technique verdict of every session, newest first, with the graph edges it is evidence about."""
     svc = services(request)

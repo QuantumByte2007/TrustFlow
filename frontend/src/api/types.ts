@@ -4,6 +4,15 @@ export type Tier = "Act" | "Attend" | "Track";
 export type EdgeStatus = "static" | "conditional" | "validated" | "refuted";
 export type Role = "entry" | "jewel" | "pivot";
 
+export interface WorkspaceInfo { name: string; logins: boolean }
+
+export interface ProjectSummary {
+  id: string; name: string; description: string; context: string | null; scanned: boolean;
+  snapshot: string | null; takenAt: string | null; nodes: number; edges: number; paths: number;
+  exposure: number | null; tiers: Record<string, number>; validated: number; sessions: boolean;
+  connections: number; error: string | null;
+}
+
 export interface ProjectInfo {
   name: string;
   snapshot: string;

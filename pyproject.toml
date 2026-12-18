@@ -30,7 +30,7 @@ trustflow = "trustflow.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-trustflow = ["web/ui/**/*", "contracts/attack_map.yaml"]
+trustflow = ["web/ui/**/*", "contracts/attack_map.yaml", "workspace/validator-rbac.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -46,21 +46,22 @@ name = "contracts depend on no module"
 type = "forbidden"
 source_modules = ["trustflow.contracts"]
 forbidden_modules = ["trustflow.exposure", "trustflow.discovery", "trustflow.governance", "trustflow.validation",
-                     "trustflow.findings", "trustflow.web", "trustflow.cli", "trustflow.bootstrap"]
+                     "trustflow.findings", "trustflow.workspace", "trustflow.web", "trustflow.cli",
+                     "trustflow.bootstrap"]
 
 [[tool.importlinter.contracts]]
 name = "modules never import the web layer, the CLI or the composition root"
 type = "forbidden"
 source_modules = ["trustflow.exposure", "trustflow.discovery", "trustflow.governance", "trustflow.validation",
-                  "trustflow.findings"]
+                  "trustflow.findings", "trustflow.workspace"]
 forbidden_modules = ["trustflow.web", "trustflow.cli", "trustflow.bootstrap"]
 
 [[tool.importlinter.contracts]]
 name = "domain code does no file, HTTP or YAML I/O"
 type = "forbidden"
 source_modules = ["trustflow.exposure.domain", "trustflow.governance.domain", "trustflow.validation.domain",
-                  "trustflow.findings.domain"]
-forbidden_modules = ["yaml", "fastapi", "starlette", "uvicorn"]
+                  "trustflow.findings.domain", "trustflow.workspace.domain"]
+forbidden_modules = ["yaml", "fastapi", "starlette", "uvicorn", "subprocess"]
 
 [[tool.importlinter.contracts]]
 name = "domain code never imports adapters"
@@ -94,7 +95,8 @@ unmatched_ignored_imports_alerting = "none"  # a module's own files may import e
 name = "the web layer and the CLI use modules only through api.py and bootstrap"
 type = "forbidden"
 source_modules = ["trustflow.web", "trustflow.cli"]
-forbidden_modules = ["trustflow.exposure.domain", "trustflow.exposure.adapters", "trustflow.exposure.ports",
+forbidden_modules = ["trustflow.workspace.domain", "trustflow.workspace.adapters",
+                     "trustflow.exposure.domain", "trustflow.exposure.adapters", "trustflow.exposure.ports",
                      "trustflow.governance.domain", "trustflow.governance.adapters",
                      "trustflow.validation.domain", "trustflow.validation.adapters", "trustflow.validation.ports",
                      "trustflow.findings.domain", "trustflow.findings.adapters", "trustflow.discovery.adapters"]

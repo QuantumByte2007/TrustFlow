@@ -13,7 +13,7 @@ from trustflow.contracts.validation import Member
 from trustflow.governance.api import NotFound, PolicyRefused
 from trustflow.web.security import current_member, services
 
-router = APIRouter(prefix="/api", tags=["campaigns"])
+router = APIRouter(tags=["campaigns"])
 Me = Annotated[Member, Depends(current_member)]
 
 

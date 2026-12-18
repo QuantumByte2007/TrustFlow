@@ -4,7 +4,7 @@ targets:
   kind-lab:
     network: kind                                     # the sandbox joins this docker network only
     apiServer: https://trustflow-lab-control-plane:6443
-    caFromKind: trustflow-lab
+    caFromContext: kind-trustflow-lab              # any kubectl context works
 limits: {memory: 1g, cpus: "1", pids: 256}
 agents:                                               # agentic mode: trustflow-agents serve --model qwen2.5:7b
   url: http://127.0.0.1:5100

@@ -9,7 +9,7 @@ from trustflow.governance.api import Action, Decision, check_scope, describe_aut
 from trustflow.web.routers.deps import state
 from trustflow.web.workspace import ProjectState
 
-router = APIRouter(prefix="/api", tags=["governance"])
+router = APIRouter(tags=["governance"])
 State = Annotated[ProjectState, Depends(state)]
 
 

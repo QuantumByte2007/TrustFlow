@@ -19,7 +19,7 @@ agent or by hand, watched live in a web terminal), and tells each owner what to 
 
 Modules: [exposure](modules/exposure.md), [discovery](modules/discovery.md), [governance](modules/governance.md),
 [validation](modules/validation.md), [findings](modules/findings.md), [web](modules/web.md),
-[sandbox](modules/sandbox.md), [agents](modules/agents.md).
+[sandbox](modules/sandbox.md), [agents](modules/agents.md), [workspace](modules/workspace.md).
 
 Every module page has the same five sections. Keep each class diagram under about ten classes: if a module needs
 more, it is two modules.

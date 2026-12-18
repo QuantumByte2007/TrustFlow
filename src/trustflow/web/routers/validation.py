@@ -10,7 +10,7 @@ from trustflow.web import dto, mappers
 from trustflow.web.routers.deps import state
 from trustflow.web.workspace import ProjectState
 
-router = APIRouter(prefix="/api", tags=["validation"])
+router = APIRouter(tags=["validation"])
 State = Annotated[ProjectState, Depends(state)]
 
 

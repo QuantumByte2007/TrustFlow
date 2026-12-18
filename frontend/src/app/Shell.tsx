@@ -11,7 +11,7 @@ import EdgePanel from "../components/details/EdgePanel";
 import NodePanel from "../components/details/NodePanel";
 import PathPanel from "../components/details/PathPanel";
 import {
-  FlashContext, HelpContext, PanelContext, PanelTitleContext, useAuth, useProject,
+  FlashContext, HelpContext, PanelContext, PanelTitleContext, useAuth, useProject, useWorkspace,
   type Detail, type Flash,
 } from "./context";
 
@@ -19,6 +19,7 @@ const TITLES: Record<string, string> = {
   "": "Dashboard", paths: "Attack paths", graph: "Exposure map", remediation: "Remediation",
   validation: "Validation", campaigns: "Campaigns", sessions: "Sessions", playbook: "Playbook", new: "Request",
   findings: "Findings", settings: "Settings", connections: "Connections", team: "Team", login: "Sign in",
+  projects: "Projects",
 };
 
 const DEFAULT_HELP = (
@@ -41,6 +42,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const nav = useNavigate();
   const loc = useLocation();
   const project = useProject();
+  const workspace = useWorkspace();
   const auth = useAuth();
 
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -78,7 +80,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   }), [flashes]);
 
   const parts = loc.pathname.split("/").filter(Boolean);
-  const crumbs = [{ text: project?.name ?? "TrustFlow", href: "/" }].concat(
+  const crumbs = [{ text: workspace.current?.name ?? project?.name ?? "TrustFlow", href: "/" }].concat(
     parts.map((p, i) => ({
       text: TITLES[p] ?? crumb(decodeURIComponent(p)),
       href: "/" + parts.slice(0, i + 1).join("/"),
@@ -86,6 +88,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   );
 
   const items: SideNavigationProps.Item[] = [
+    { type: "link", text: "Projects", href: "/projects", info: <span>{workspace.projects.length}</span> },
+    { type: "divider" },
     { type: "link", text: "Dashboard", href: "/" },
     {
       type: "section", text: "Exposure", items: [
@@ -128,10 +132,23 @@ export default function Shell({ children }: { children: ReactNode }) {
                 utilities={[
                   {
                     type: "menu-dropdown",
-                    text: project ? `Project: ${project.name}` : "Project",
-                    description: project ? `Snapshot ${project.snapshot}` : undefined,
+                    text: workspace.current ? workspace.current.name : "No project",
+                    description: `Workspace ${workspace.name}`,
                     iconName: "folder",
-                    items: [{ id: "current", text: project?.name ?? "-", description: "Several projects per workspace come next" }],
+                    items: [
+                      {
+                        id: "projects", text: "Switch project", items: workspace.projects.map((p) => ({
+                          id: `p:${p.id}`, text: p.name, checked: p.id === workspace.current?.id, itemType: "checkbox" as const,
+                          secondaryText: p.scanned ? `${p.paths} paths` : "not scanned",
+                        })),
+                      },
+                      { id: "all", text: "All projects" },
+                    ],
+                    onItemClick: (e: CustomEvent<{ id: string }>) => {
+                      setPanelOpen(false); setDetail(null);
+                      if (e.detail.id === "all") nav("/projects");
+                      else if (e.detail.id.startsWith("p:")) workspace.switchTo(e.detail.id.slice(2));
+                    },
                   },
                   ...(auth.enabled
                     ? auth.me

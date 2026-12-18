@@ -15,7 +15,7 @@ TF="$ROOT/.venv/bin/trustflow"; [ -x "$TF" ] || TF="$ROOT/.venv/Scripts/trustflo
 mkdir -p "$OUT"
 host_path() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
 
-kubectl --context "$CTX" apply -f "$ROOT/lab/sandbox/validator-rbac.yaml" >/dev/null
+kubectl --context "$CTX" apply -f "$ROOT/src/trustflow/workspace/validator-rbac.yaml" >/dev/null
 TOKEN="$(kubectl --context "$CTX" -n trustflow create token trustflow-validator --duration "$TTL")"
 CA="$(kind get kubeconfig --name trustflow-lab --internal | awk '/certificate-authority-data/ {print $2}')"
 umask 077

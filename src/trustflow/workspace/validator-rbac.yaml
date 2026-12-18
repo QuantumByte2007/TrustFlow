@@ -1,8 +1,8 @@
-# The identity sandbox sessions use against the kind lab (connections.yaml: kind-lab, kube_exec).
+# The identity validation sandboxes use in a project's cluster (connections.yaml, kube_exec): any cluster.
 # Tokens are minted per session with `kubectl create token --duration`; nothing long-lived is stored.
 #
 # What it may do is what the techniques' prerequisites and detonations need: namespaces, pods, exec, secrets,
-# service account tokens. It deliberately may NOT create cluster roles or bindings, so in this lab
+# service account tokens. It deliberately may NOT create cluster roles or bindings. In the Kubernetes Goat lab:
 #   launch T1611 (escape to host)            -> HOLDS   (privileged and hostPath pods are allowed)
 #   launch T1098.006 (admin ClusterRole)     -> BLOCKED (RBAC refuses it)
 # which shows both verdicts. A "holds" means: this identity, with this cluster's admission rules, could do it.

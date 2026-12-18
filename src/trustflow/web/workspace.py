@@ -81,7 +81,7 @@ def load_state(graph_path: Path, connections_path: Path, snapshots_dir: Path, a:
                         project=project, session_changes=tuple(session_changes))
 
 
-class Workspace:
+class ProjectFiles:
     """Hands out the current ProjectState, reloading it when a watched file changed since the last load."""
 
     def __init__(self, graph_path: str | Path, connections_path: str | Path, snapshots_dir: str | Path | None = None,

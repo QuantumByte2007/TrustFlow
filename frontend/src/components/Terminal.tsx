@@ -3,6 +3,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal as XTerm } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef, useState } from "react";
+import { wsPath } from "../api/client";
 
 /**
  * The session's terminal. Manual mode: the operator types console commands; there is no PTY on the other side,
@@ -29,7 +30,7 @@ export default function Terminal({ sessionId, height = 360 }: { sessionId: strin
     resize.observe(box.current);
 
     const proto = location.protocol === "https:" ? "wss" : "ws";
-    const ws = new WebSocket(`${proto}://${location.host}/ws/sessions/${encodeURIComponent(sessionId)}/terminal`);
+    const ws = new WebSocket(`${proto}://${location.host}${wsPath(`/sessions/${encodeURIComponent(sessionId)}/terminal`)}`);
     let canType = false;
     let line = "";
     ws.onmessage = (ev) => {

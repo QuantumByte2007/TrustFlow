@@ -13,18 +13,20 @@ from trustflow import bootstrap
 from trustflow.exposure.api import views
 from trustflow.validation.api import playbook_coverage
 from trustflow.web import dto, mappers
+from trustflow.web.projects import project_of
 from trustflow.web.routers.deps import state
 from trustflow.web.workspace import ProjectState
 
-router = APIRouter(prefix="/api", tags=["exposure"])
+router = APIRouter(tags=["exposure"])
 State = Annotated[ProjectState, Depends(state)]
 MAX_RUNS = 20   # verdicts come from the newest runs only
 
 
 @router.get("/project", response_model=dto.ProjectInfoDto)
 def project(s: State, request: Request):
+    p = project_of(request)
     return dto.ProjectInfoDto(name=s.project_dir.name, snapshot=s.snapshot.name, taken_at=s.snapshot.taken_at,
-                              validation=s.project is not None, sessions=request.app.state.validation is not None)
+                              validation=s.project is not None, sessions=p.validation is not None)
 
 
 @router.get("/graph/nodes/{node_id:path}", response_model=dto.NodeDetailDto)
