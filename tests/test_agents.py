@@ -110,6 +110,16 @@ def test_agent_tests_each_technique_and_takes_the_verdict_from_the_tool(tmp_path
     assert "holds" in notes[-1] and "Stop the session" in notes[-1]
 
 
+def test_a_call_without_a_reason_still_tells_the_technician_what_comes_next(tmp_path):
+    pipeline, sink = _sandbox(tmp_path, _runner())
+    llm = ScriptedLLM([Reply("", [ToolCall("stratus_detonate", {"technique": PRIV})]),
+                       Reply("", [ToolCall("stratus_detonate", {"technique": HOST})])])
+    _drive(pipeline, llm, _run())
+    notes = [e.text for e in sink.events if e.type == "agent.note"]
+    assert f"testing {PRIV} (2 technique(s) without a verdict)" in notes
+    assert f"testing {HOST} (1 technique(s) without a verdict)" in notes
+
+
 def test_agent_is_never_offered_the_note_tool_or_long_scans(tmp_path):
     pipeline, _ = _sandbox(tmp_path, _runner())
     llm = ScriptedLLM([Reply("DONE")])

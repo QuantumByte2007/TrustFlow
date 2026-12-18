@@ -134,6 +134,16 @@ def _short(text: str, n: int) -> str:
     return text if len(text) <= n else text[: n - 1] + "…"
 
 
+def default_reason(call, run: AgentRun, verdicts: dict[str, str]) -> str:
+    """What the technician reads when the model called a tool without saying why."""
+    technique = call.arguments.get("technique")
+    if call.name == "stratus_detonate" and technique:
+        left = len([t for t in run.techniques if t not in verdicts])
+        return f"testing {technique} ({left} technique(s) without a verdict)"
+    args = " ".join(f"{k}={v}" for k, v in call.arguments.items())
+    return f"next: {call.name} {args}".strip()
+
+
 class ValidatorAgent:
     def __init__(self, llm: LLMProvider, tools: Toolbox, *, on_step: Callable[[int, dict[str, str]], None] = None):
         self.llm, self.tools = llm, tools
@@ -187,8 +197,7 @@ class ValidatorAgent:
                 messages.append({"role": "user", "content": "Call one tool, or answer DONE. " + progress(run, verdicts)})
                 continue
 
-            if reply.content.strip():
-                await self.note(reply.content)
+            await self.note(reply.content if reply.content.strip() else default_reason(call, run, verdicts))
             if call.name not in offered:
                 text = f"There is no tool {call.name!r}. Tools: {', '.join(offered)}."
                 messages.append({"role": "tool", "tool_name": call.name, "content": text})
