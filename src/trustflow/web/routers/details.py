@@ -27,7 +27,7 @@ def project(s: State, request: Request):
                               validation=s.project is not None, sessions=request.app.state.validation is not None)
 
 
-@router.get("/graph/nodes/{node_id}", response_model=dto.NodeDetailDto)
+@router.get("/graph/nodes/{node_id:path}", response_model=dto.NodeDetailDto)
 def node(s: State, node_id: str):
     d = views.node_detail(s.snapshot, s.graph, s.analysis, node_id)
     if d is None:
@@ -35,7 +35,7 @@ def node(s: State, node_id: str):
     return mappers.node_detail(d)
 
 
-@router.get("/graph/edges/{edge_id}", response_model=dto.EdgeDetailDto)
+@router.get("/graph/edges/{edge_id:path}", response_model=dto.EdgeDetailDto)
 def edge(s: State, edge_id: str):
     d = views.edge_detail(s.snapshot, s.graph, s.analysis, s.assumptions, edge_id)
     if d is None:
