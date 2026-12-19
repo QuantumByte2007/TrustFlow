@@ -9,11 +9,12 @@ from pathlib import Path
 from typing import Callable
 
 from trustflow.contracts.graph import GraphSnapshot
-from trustflow.discovery.adapters import kubescape, kubescape_scan
+from trustflow.discovery.adapters import kubehound, kubehound_scan, kubescape, kubescape_scan
 
 # tool name -> function(report path, snapshot name) -> (snapshot, summary)
 ADAPTERS: dict[str, Callable[[str | Path, str | None], tuple[GraphSnapshot, dict]]] = {
     "kubescape": kubescape.load,
+    "kubehound": kubehound.load,
 }
 
 
@@ -33,4 +34,9 @@ def scan_kubescape(**kwargs) -> Path:
     return kubescape_scan.scan(**kwargs)
 
 
-__all__ = ["ADAPTERS", "ingest", "scan_kubescape", "supported_tools"]
+def scan_kubehound(**kwargs) -> Path:
+    """Run KubeHound against one kubectl context; returns the report's path (kubehound_scan.scan)."""
+    return kubehound_scan.scan(**kwargs)
+
+
+__all__ = ["ADAPTERS", "ingest", "scan_kubehound", "scan_kubescape", "supported_tools"]

@@ -110,7 +110,7 @@ def test_real_goat_scan_finds_both_documented_container_escapes():
     assert "k8s/Deployment/default/system-monitor-deployment" in to_node
 
 
-@pytest.mark.xfail(strict=True, reason="Kubescape C-0015 passes a Role with resources ['*']: needs the KubeHound adapter")
+@pytest.mark.xfail(strict=True, reason="Kubescape C-0015 passes a Role with resources ['*']: KubeHound finds it (test_kubehound)")
 def test_real_goat_scan_finds_the_rbac_path_to_secrets():
     """Ground truth: Goat's 'RBAC least privileges misconfiguration' (big-monolith-sa can read every secret)."""
     res, _ = goat_result()

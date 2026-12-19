@@ -167,3 +167,15 @@ def test_user_set_takes_the_workspace(ws, monkeypatch):
     assert main(["user-set", "technician", "--workspace", str(ws)]) == 0
     assert LocalAccounts(ws / "users.yaml").verify("technician", PASSWORD)
     assert yaml.safe_load((ws / "workspace.yaml").read_text(encoding="utf-8"))["name"] == "Purple team"
+
+
+def test_project_scan_merges_kubescape_and_kubehound(ws, monkeypatch):
+    _fake_context(monkeypatch)
+    assert main(["project", "add", str(ws), "--context", "prod-ro", "--id", "goat", "--read-only"]) == 0
+    kubehound_report = ROOT / "fixtures" / "kubehound" / "goat-lab-kubehound-v1.6.7.json"
+    assert main(["project", "scan", str(ws), "goat", "--collectors", "kubescape", "kubehound",
+                 "--report", str(GOAT_REPORT), "--kubehound-report", str(kubehound_report)]) == 0
+    c = TestClient(create_workspace_app(str(ws)))
+    paths = c.get("/api/projects/goat/paths").json()
+    assert any("k8s/ServiceAccount/big-monolith/big-monolith-sa" in str(p) for p in paths)
+    assert main(["project", "scan", str(ws), "goat", "--collectors", "kubehound"]) == 1   # no binary given

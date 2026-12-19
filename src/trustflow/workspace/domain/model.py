@@ -79,6 +79,7 @@ class WorkspaceSpec:
     key: Path
     agents: dict | None = None          # sandbox.yaml's `agents:` section, the default for every project
     projects: list[ProjectSpec] = field(default_factory=list)
+    tools: dict[str, Path] = field(default_factory=dict)    # collector binaries, e.g. {"kubehound": ...}
 
     @property
     def state(self) -> Path:

@@ -3,7 +3,7 @@
     trustflow workspace init WS                         a folder with the team, logins, signing key, projects/
     trustflow project add WS --context CTX              any kubectl context becomes a project
     trustflow project link WS FOLDER                    a project folder kept elsewhere (fixtures/safeops)
-    trustflow project scan WS PROJECT                   Kubescape -> graph.yaml (the previous one into snapshots/)
+    trustflow project scan WS PROJECT                   Kubescape (+ KubeHound) -> graph.yaml, the old one to snapshots/
     trustflow workspace show WS                         the projects, scanned or not
     trustflow serve --workspace WS                      all of them in the web UI
 """
@@ -142,10 +142,39 @@ def _archive(p: ProjectSpec) -> Path | None:
     return dest
 
 
-def build_graph(p: ProjectSpec, report: Path, name: str | None = None) -> tuple[object, dict]:
-    scanned, summary = discovery.ingest("kubescape", report, name or f"{p.id}-kubescape")
-    parts = [scanned] + ([bootstrap.load_snapshot(p.declarations)] if p.declarations.is_file() else [])
-    return merge(parts, name or p.id), summary
+def build_graph(p: ProjectSpec, reports: list[tuple[str, Path]], name: str | None = None) -> tuple[object, list]:
+    """Each collector's report as a snapshot, merged with the project's declarations."""
+    parts, summaries = [], []
+    for tool, report in reports:
+        snap, summary = discovery.ingest(tool, report, f"{p.id}-{tool}")
+        parts.append(snap)
+        summaries.append((tool, report, snap, summary))
+    if p.declarations.is_file():
+        parts.append(bootstrap.load_snapshot(p.declarations))
+    return merge(parts, name or p.id), summaries
+
+
+def _kubehound_binary(ws, given: str | None) -> str | None:
+    if given:
+        return given
+    if "kubehound" in ws.tools:
+        return str(ws.tools["kubehound"])
+    return shutil.which("kubehound")
+
+
+def _scan_kubescape(p: ProjectSpec, args) -> Path:
+    cfg = bootstrap.sandbox_config(p.sandbox) if p.sandbox.is_file() else None
+    target = next(iter(cfg.targets.values())) if cfg and cfg.targets else None
+    info = bootstrap.kube.context_info(p.cluster.context, p.cluster.kubeconfig)
+    reach = bootstrap.kube.reach(info)
+    network = args.network or (target.network if target else reach.network)
+    api_server = args.api_server or (target.api_server if target else reach.api_server)
+    image = args.image or (cfg.image if cfg else None)
+    if not image:
+        raise ValueError("no scanner image: pass --image (the sandbox image carries Kubescape offline)")
+    kubeconfig = bootstrap.kube.scanner_kubeconfig(p.cluster.context, p.cluster.kubeconfig, api_server)
+    return discovery.scan_kubescape(image=image, kubeconfig=kubeconfig, network=network, out_dir=p.scans,
+                                    exclude_namespaces=args.exclude_namespaces)
 
 
 def cmd_project_scan(args) -> int:
@@ -155,34 +184,37 @@ def cmd_project_scan(args) -> int:
     except KeyError as exc:
         print(exc.args[0], file=sys.stderr)
         return 1
-    if args.report:
-        report = Path(args.report)
-    else:
-        if p.cluster is None:
-            print(f"project {p.id} names no cluster (project.yaml: cluster.context)", file=sys.stderr)
-            return 1
-        cfg = bootstrap.sandbox_config(p.sandbox) if p.sandbox.is_file() else None
-        target = next(iter(cfg.targets.values())) if cfg and cfg.targets else None
-        info = bootstrap.kube.context_info(p.cluster.context, p.cluster.kubeconfig)
-        reach = bootstrap.kube.reach(info)
-        network = args.network or (target.network if target else reach.network)
-        api_server = args.api_server or (target.api_server if target else reach.api_server)
-        image = args.image or (cfg.image if cfg else None)
-        if not image:
-            print("no scanner image: pass --image (the sandbox image carries Kubescape offline)", file=sys.stderr)
-            return 1
-        try:
-            kubeconfig = bootstrap.kube.scanner_kubeconfig(p.cluster.context, p.cluster.kubeconfig, api_server)
-            report = discovery.scan_kubescape(image=image, kubeconfig=kubeconfig, network=network, out_dir=p.scans,
-                                              exclude_namespaces=args.exclude_namespaces)
-        except (ValueError, RuntimeError) as exc:
-            print(exc, file=sys.stderr)
-            return 1
-    snap, summary = build_graph(p, report)
+    collectors = args.collectors or ["kubescape"]
+    given = {"kubescape": args.report, "kubehound": args.kubehound_report}
+    if any(not given[c] for c in collectors) and p.cluster is None:
+        print(f"project {p.id} names no cluster (project.yaml: cluster.context)", file=sys.stderr)
+        return 1
+    reports: list[tuple[str, Path]] = []
+    try:
+        for tool in collectors:
+            if given[tool]:
+                reports.append((tool, Path(given[tool])))
+            elif tool == "kubescape":
+                reports.append((tool, _scan_kubescape(p, args)))
+            else:
+                binary = _kubehound_binary(ws, args.kubehound)
+                if not binary:
+                    print("no kubehound binary: pass --kubehound PATH, or set tools.kubehound in workspace.yaml",
+                          file=sys.stderr)
+                    return 1
+                reports.append((tool, discovery.scan_kubehound(
+                    kubehound=binary, context=p.cluster.context,
+                    kubeconfig=str(p.cluster.kubeconfig) if p.cluster.kubeconfig else None, out_dir=p.scans)))
+    except (ValueError, RuntimeError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    snap, summaries = build_graph(p, reports)
     archived = _archive(p)
     bootstrap.save_snapshot(snap, p.graph)
-    print(f"{p.id}: {report.name} -> graph.yaml, {len(snap.nodes)} nodes, {len(snap.edges)} edges "
-          f"({summary['mapped']} of {summary['failed']} failed controls mapped)"
+    for tool, report, part, s in summaries:
+        print(f"  {tool:10} {report.name}: {len(part.nodes)} nodes, {len(part.edges)} edges "
+              f"({s['mapped']} edges from {s['failed']} findings)")
+    print(f"{p.id}: graph.yaml, {len(snap.nodes)} nodes, {len(snap.edges)} edges"
           + (f"; previous graph kept as snapshots/{archived.name}" if archived else ""))
     return 0
 
@@ -221,9 +253,13 @@ def register(sub) -> None:
     pa.set_defaults(f=cmd_project_add)
     pl = psub.add_parser("link", help="add a project folder that lives outside the workspace")
     pl.add_argument("workspace"); pl.add_argument("folder"); pl.set_defaults(f=cmd_project_link)
-    ps = psub.add_parser("scan", help="Kubescape the project's cluster into graph.yaml")
+    ps = psub.add_parser("scan", help="scan the project's cluster (Kubescape, KubeHound) into graph.yaml")
     ps.add_argument("workspace"); ps.add_argument("project")
+    ps.add_argument("--collectors", nargs="+", choices=["kubescape", "kubehound"],
+                    help="which collectors run (default: kubescape)")
     ps.add_argument("--report", help="use this Kubescape JSON report instead of scanning")
+    ps.add_argument("--kubehound-report", help="use this KubeHound report (from an earlier scan) instead of scanning")
+    ps.add_argument("--kubehound", help="the kubehound binary (default: tools.kubehound in workspace.yaml, or PATH)")
     ps.add_argument("--image", help="scanner image (default: the project's sandbox image)")
     ps.add_argument("--network"); ps.add_argument("--api-server")
     ps.add_argument("--exclude-namespaces", nargs="*", default=None)

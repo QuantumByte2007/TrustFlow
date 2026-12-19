@@ -53,9 +53,14 @@ cp lab/goat/declarations.yaml out/workspace/projects/goat/    # what is valuable
 
 ```bash
 trustflow project scan out/workspace goat                     # Kubescape from the sandbox image, offline
+trustflow project scan out/workspace goat --collectors kubescape kubehound   # + identity and RBAC paths
 trustflow project link out/workspace fixtures/safeops         # optional: a second project to compare
 trustflow serve --workspace out/workspace --port 5000
 ```
+
+KubeHound needs its binary (v1.6.7, from github.com/DataDog/KubeHound releases; check its SHA-256) named in the
+workspace, `tools: {kubehound: <path>}` in `workspace.yaml`, or `--kubehound PATH`. Its backend (JanusGraph,
+MongoDB, a notebook UI) runs in docker on 127.0.0.1 and stays up between scans; `kubehound backend down` stops it.
 
 The scan runs Kubescape in a hardened container on the cluster's docker network, with the context's own
 credentials written for that scan only, and keeps the previous `graph.yaml` in the project's `snapshots/`. The
@@ -70,7 +75,7 @@ On Windows, ports 6932-9280 may be reserved by Hyper-V; hence `--port 5000`.
 | --- | --- |
 | DIND exploitation (`health-check`, container runtime socket) | Yes: any pod → health-check → node |
 | Container escape (`system-monitor`, privileged + host `/`) | Yes: any pod → system-monitor → node |
-| RBAC least privileges (`big-monolith-sa` reads every secret) | **No**: Kubescape C-0015 passes a Role with `resources: ["*"]`. Needs the KubeHound adapter. Tracked by an `xfail` test |
+| RBAC least privileges (`big-monolith-sa` reads every secret) | **No**: Kubescape C-0015 passes a Role with `resources: ["*"]`. **KubeHound finds it** (`hunger-check-deployment -> big-monolith-sa -> every secret`): scan with `--collectors kubescape kubehound` |
 | kind's own CNI (`kindnet`, host network) | Reported; expected for a CNI, noise for prioritisation |
 
 The real report is kept as `fixtures/kubescape/goat-lab-kubescape-v3.0.46.json`; `tests/test_kubescape.py` checks

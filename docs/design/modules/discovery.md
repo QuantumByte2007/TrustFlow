@@ -64,12 +64,39 @@ The merge itself is `exposure.merge`: discovery produces, exposure decides.
 
 | Port | Adapter today | Later |
 | --- | --- | --- |
-| `CollectorAdapter` | `KubescapeAdapter` | `KubeHoundAdapter`, `CloudIamAdapter`, Trivy |
+| `CollectorAdapter` | `kubescape.py`, `kubehound.py` | `CloudIamAdapter`, Trivy |
 | `ReportStore` | Files under the project's `reports/` | Object storage |
 | `DeclarationsProvider` | `declarations.yaml` | The contract compiler (axis 2) |
 
 Adding a tool = one adapter class + one `register` line. No other module changes.
 
-## From today's code
+## Collectors
 
-`adapters/kubescape.py`; the `adapt` and `merge` CLI commands.
+`trustflow project scan WS PROJECT --collectors kubescape kubehound` runs each collector against the project's
+kubectl context, converts each report and merges them with the project's declarations (workspace.md).
+
+| Collector | Runs as | Report | Adds |
+| --- | --- | --- | --- |
+| Kubescape | `kubescape_scan.py`: the sandbox image, a hardened container on the cluster's docker network | posture JSON v2 | misconfigurations that open a step: privileged, hostPath, host PID/IPC, capabilities, internet exposure, no network policy |
+| KubeHound 1.6.7 | `kubehound_scan.py`: the host binary (`tools.kubehound` in workspace.yaml) and its docker backend on 127.0.0.1 | `{runID, vertices, edges, workloads}`, read over Gremlin (`kubehound_graph.py`) | identity and RBAC paths: token theft, identity assumption, permission sets, pod exec/patch/create, escapes per technique |
+
+### How KubeHound's graph becomes TrustFlow's
+
+KubeHound's graph is finer than TrustFlow's; `kubehound.py` folds it onto the nodes Kubescape uses, so the two
+merge:
+
+| KubeHound | TrustFlow |
+| --- | --- |
+| Container, Pod | the pod's workload `k8s/<Kind>/<ns>/<name>` (owner chain read with kubectl at scan time); static pods stay Pods |
+| Node | `k8s/Node/*`, the "any node" crown jewel. Edges out of a node are not modelled |
+| Identity | `k8s/ServiceAccount/<ns>/<name>`, `k8s/User/<name>`, `k8s/Group/<name>` |
+| PermissionSet, Volume | not nodes: `SA -PERMISSION_DISCOVER-> Role -POD_EXEC-> Pod` is one edge `SA -POD_EXEC-> workload`, the chain as evidence |
+| a PermissionSet whose rules get or list secrets | `CAN_LIST_SECRETS` to `k8s/Secret/*/*` (Kubescape's edge kind); the namespace it covers is in the evidence |
+| Endpoint behind a Service (exposure 3) | `ENDPOINT_EXPLOIT` from `ANY_POD` to the workload, conditional (0.5) |
+
+ATT&CK ids come from each KubeHound edge (`attckTechniqueID`). On the Goat lab, KubeHound adds the paths
+Kubescape misses: `hunger-check-deployment -> big-monolith-sa -> every secret` (Goat's RBAC scenario).
+
+KubeHound on Windows (1.6.7): the dump is taken uncompressed and ingested as a folder (its archive path extracts to
+a hard-coded `/tmp/`), and a backend that already answers on Gremlin is used as it is (`backend up` waits on a
+health check that times out on slow machines). `kubehound backend down` stops the backend.

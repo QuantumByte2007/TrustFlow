@@ -1,7 +1,8 @@
 """The workspace on disk.
 
     <workspace>/
-      workspace.yaml            name; team, users, key (paths); agents (optional); projects (extra folders)
+      workspace.yaml            name; team, users, key (paths); agents (optional); projects (extra folders);
+                                tools (optional): collector binaries, e.g. {kubehound: tools/kubehound.exe}
       team.yaml  users.yaml  keys/policy-signing.key  state/cookie.key
       projects/<id>/
         project.yaml            name, description, cluster: {context, kubeconfig}
@@ -66,9 +67,11 @@ def load_workspace(folder: str | Path) -> WorkspaceSpec:
     agents = d.get("agents")
     if agents and agents.get("tokenFile"):
         agents = {**agents, "tokenFile": str(_path(root, agents["tokenFile"], ""))}
+    tools = {str(k): _path(root, str(v), "") for k, v in (d.get("tools") or {}).items() if v}
     return WorkspaceSpec(root=root, name=d.get("name") or root.name, team=_path(root, d.get("team"), "team.yaml"),
                          users=_path(root, d.get("users"), "users.yaml"),
-                         key=_path(root, d.get("key"), "keys/policy-signing.key"), agents=agents, projects=projects)
+                         key=_path(root, d.get("key"), "keys/policy-signing.key"), agents=agents, projects=projects,
+                         tools=tools)
 
 
 TEAM_TEMPLATE = """\

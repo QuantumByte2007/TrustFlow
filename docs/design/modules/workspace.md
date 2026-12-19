@@ -9,7 +9,8 @@ Know which projects exist and where their files are. A workspace is a folder of 
 
 ```
 <workspace>/
-  workspace.yaml            name; team, users, key; agents (default for every project); projects (linked folders)
+  workspace.yaml            name; team, users, key; agents (default for every project); projects (linked folders);
+                            tools: collector binaries, e.g. {kubehound: tools/kubehound.exe}
   team.yaml  users.yaml  keys/policy-signing.key  state/cookie.key
   projects/<id>/
     project.yaml            name, description, cluster: {context, kubeconfig}
@@ -45,7 +46,7 @@ them through `bootstrap` (`load_workspace`, `workspace_auth`, `project_services`
 trustflow workspace init out/workspace --name "Purple team lab" --agents-url http://127.0.0.1:5100
 trustflow user-set technician --workspace out/workspace
 trustflow project add out/workspace --context kind-trustflow-lab --id goat --apply-rbac
-trustflow project scan out/workspace goat
+trustflow project scan out/workspace goat --collectors kubescape kubehound
 trustflow project link out/workspace fixtures/safeops
 trustflow serve --workspace out/workspace --port 5001
 ```
