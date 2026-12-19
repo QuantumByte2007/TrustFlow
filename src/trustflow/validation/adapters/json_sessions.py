@@ -39,7 +39,10 @@ class JsonSessionRepository:
         os.replace(tmp, p)
 
     def save_events(self, session_id: str, jsonl: str) -> None:
-        (self._dir(session_id) / "events.jsonl").write_text(jsonl, encoding="utf-8")
+        p = self._dir(session_id) / "events.jsonl"
+        if p.exists() and p.read_text(encoding="utf-8") == jsonl:
+            return              # unchanged: keep the file's time, or every project reload would think it changed
+        p.write_text(jsonl, encoding="utf-8")
 
     def stamp(self) -> tuple:
         """Changes whenever a session's saved log does: one stat() per session."""
