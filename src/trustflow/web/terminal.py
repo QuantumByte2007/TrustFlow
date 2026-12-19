@@ -1,6 +1,8 @@
 """The terminal gateway (docs/design/modules/web.md): a session's sandbox stream, shared by every browser watching it.
 
-Manual mode: the stream is the sandbox console; only the operator's keystrokes reach it.
+Manual mode: the stream is a bash shell on a terminal inside the box (the attack box); only the operator's
+keystrokes reach it. Leaving the shell (`exit`) does not end the session: reconnecting opens a new shell, and the
+session runs until Stop.
 Agentic mode: the stream is the session's event log, rendered as terminal lines; nobody types.
 A viewer who joins late gets everything from the start (replay buffer).
 """
@@ -38,6 +40,11 @@ class EventRenderer:
             return f"  => {VERDICT_COLOUR.get(v, '')}{e.get('text', '')}{RESET if v else ''}"
         if t == "agent.note":
             return f"{MAGENTA}# {e.get('text', '')}{RESET}"
+        if t == "finding":
+            v = e.get("verdict")
+            att = ",".join(e.get("attack") or [])
+            return (f"{VERDICT_COLOUR.get(v, '')}* finding recorded: {e.get('text', '')}"
+                    f"{' [' + att + ']' if att else ''} ({v or 'no verdict'}){RESET}")
         if t == "tool.denied":
             return f"{YELLOW}! refused {tool} {args}: {e.get('text', '')}{RESET}"
         return f"{DIM}{e.get('text', '')}{RESET}"
@@ -131,19 +138,20 @@ class TerminalHub:
                 return ch
             if session.mode == "manual":
                 stream = self.sessions.open_console(session.id, member_id)   # only the operator can open it
-                ch = Channel(stream, None, on_end=lambda: self._console_ended(session.id))
+                ch = Channel(stream, None, on_end=lambda: self._shell_ended(session.id))
             else:
                 stream = self.sessions.follow_events(session.id)
                 ch = Channel(stream, EventRenderer(), on_end=lambda: None)
             self._channels[session.id] = ch
             return ch
 
-    def _console_ended(self, session_id: str) -> None:
-        """The technician typed `exit` (the console already cleaned up): close the session."""
-        try:
-            self.sessions.stop(session_id, "core", note="console exited")
-        except Exception:
-            pass
+    def _shell_ended(self, session_id: str) -> None:
+        """The operator left the shell. The session keeps running (Stop ends it); the next connection opens a
+        new shell, so the ended channel is dropped here."""
+        with self._lock:
+            ch = self._channels.get(session_id)
+            if ch is not None and ch.ended:
+                self._channels.pop(session_id, None)
 
     def close(self, session_id: str) -> None:
         with self._lock:

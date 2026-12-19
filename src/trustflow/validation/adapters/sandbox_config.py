@@ -29,6 +29,16 @@ class Limits(_M):
     pids: int = 256
 
 
+class Box(_M):
+    """The attack box: where the operator's home lives and what the box can reach."""
+
+    home: str | None = Field(default="auto", description="docker volume for the operator's home, kept between "
+                             "sessions: auto = trustflow-home-<project>; null = a fresh home every session")
+    network: str = Field(default="api-only", pattern="^(api-only|full)$",
+                         description="api-only: a private network; a gateway forwards only the cluster's API. "
+                                     "full: the target network as it is (the internet, and every container on it)")
+
+
 class Agents(_M):
     url: str = Field(description="the agent runtime (trustflow-agents serve), e.g. http://127.0.0.1:5100")
     token_file: str = Field(alias="tokenFile", description="shared bearer token; the runtime creates it")
@@ -39,6 +49,7 @@ class SandboxConfig(_M):
     image: str
     targets: dict[str, Target] = Field(description="by connection id")
     limits: Limits = Limits()
+    box: Box = Box()
     agents: Agents | None = Field(default=None, description="agentic mode; without it agentic sessions cannot run")
 
 

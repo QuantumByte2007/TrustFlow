@@ -74,6 +74,20 @@ async def run_console(pipeline: ToolPipeline, *, read=input, out=print) -> None:
                 break
 
 
+async def one_command(pipeline: ToolPipeline, argv: list[str]) -> int:
+    """One console command from the shell (`tf launch T1611 --live`): the same commands, the same pipeline."""
+    pipeline.events.sinks.append(LiveOutput(lambda s: print(s, flush=True)))
+    async with Client(build_server(pipeline)) as client:
+        async def call(name: str, args: dict) -> Reply:
+            return _reply(await client.call_tool(name, args))
+
+        async def ask(prompt: str) -> str:
+            return await asyncio.to_thread(input, prompt)
+
+        await execute(shlex.join(argv), ConsoleIO(call=call, out=lambda s: print(s, flush=True), ask=ask))
+    return 0
+
+
 def main(pipeline: ToolPipeline) -> int:
     asyncio.run(run_console(pipeline, out=lambda s: print(s, flush=True)))
     return 0

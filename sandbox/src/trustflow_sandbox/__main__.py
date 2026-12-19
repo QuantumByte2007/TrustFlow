@@ -1,4 +1,4 @@
-"""trustflow-sandbox: console | mcp [--http] | hold | stop | cleanup | selfcheck"""
+"""trustflow-sandbox: shell | console | mcp [--http] | hold | stop | cleanup | selfcheck"""
 from __future__ import annotations
 
 import argparse
@@ -12,7 +12,8 @@ from trustflow_sandbox.settings import Settings
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="trustflow-sandbox")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("console", help="the technician's console (manual mode)")
+    sub.add_parser("shell", help="the operator's shell (manual mode): bash on a terminal, recorded")
+    sub.add_parser("console", help="the command console (manual mode, before the shell)")
     m = sub.add_parser("mcp", help="the MCP server (stdio, or HTTP for the agent)")
     m.add_argument("--http", action="store_true")
     m.add_argument("--host", default="0.0.0.0")
@@ -21,7 +22,13 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("selfcheck", help="verify the policy signature and print the session")
     sub.add_parser("cleanup", help="revert everything this session warmed up; prints a JSON report")
     sub.add_parser("hold", help="manual mode: verify the policy, then keep the container up for the console")
+    fw = sub.add_parser("forward", help="the box's gateway (network: api-only): relay the cluster API, and MCP")
+    fw.add_argument("--api", required=True, help="HOST:PORT of the cluster's API server")
+    fw.add_argument("--mcp", help="BOX:PORT of the box's MCP server (agentic mode)")
     args = ap.parse_args(argv)
+    if args.cmd == "forward":          # the gateway holds no policy and no credentials
+        from trustflow_sandbox import forward
+        return forward.main(args.api, args.mcp)
     settings = Settings.from_env()
 
     from trustflow_sandbox import app
@@ -56,6 +63,9 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"ok": r.ok, "cleaned": r.data.get("cleaned", []), "failed": r.data.get("failed", []),
                           "detail": r.summary}))
         return 0 if r.ok else 1
+    if args.cmd == "shell":
+        from trustflow_sandbox import shell
+        return shell.run(pipeline.policy.session_id, settings.work_dir)
     if args.cmd == "console":
         from trustflow_sandbox.console import repl
         return repl.main(pipeline)

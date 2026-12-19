@@ -1,0 +1,7 @@
+TrustFlow attack box  (a real shell; everything it prints is recorded for the session's audit)
+  tools     kubectl (k), stratus, kubescape, peirates, trivy, nmap, ncat, curl, jq, yq, dig, git, tmux, vim, python3
+  tf        TrustFlow's commands: tf techniques | tf launch T1611 --live | tf cleanup | tf status
+  findings  tf finding add --title '...' --worked --attack T1611 --evidence file.txt   (or the web panel)
+  home      ~ persists between this project's sessions: notes, scripts, tools in ~/bin
+  scope     the session's token: only what the campaign allows. Stop in the web ends it at once.
+

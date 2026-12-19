@@ -4,7 +4,8 @@ from __future__ import annotations
 import asyncio
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
@@ -100,7 +101,9 @@ async def terminal(ws: WebSocket, session_id: str):
                         "canType": can_type})
     hub = project.terminals
     try:
-        channel = hub.get(s.id) or await asyncio.to_thread(hub.open, s, member.id)
+        channel = hub.get(s.id)
+        if channel is None or channel.ended:          # the shell was left: a new one
+            channel = await asyncio.to_thread(hub.open, s, member.id)
     except (NotAllowed, PermissionError) as exc:
         await ws.send_json({"type": "output", "data": f"\x1b[33m{exc}\x1b[0m\r\n"})
         await ws.close()
@@ -110,8 +113,16 @@ async def terminal(ws: WebSocket, session_id: str):
     async def keystrokes():
         while True:
             msg = await ws.receive_json()
-            if msg.get("type") == "input" and can_type and isinstance(msg.get("data"), str):
+            if not can_type:
+                continue
+            if msg.get("type") == "input" and isinstance(msg.get("data"), str):
                 await asyncio.to_thread(channel.write, msg["data"][:4096])
+            elif msg.get("type") == "resize":                 # the shell bridge reads this in-band sequence
+                try:
+                    cols, rows = max(20, min(int(msg["cols"]), 500)), max(5, min(int(msg["rows"]), 200))
+                except (KeyError, TypeError, ValueError):
+                    continue
+                await asyncio.to_thread(channel.write, f"\x1b]tf;resize;{cols};{rows}\x07")
 
     reader = asyncio.create_task(keystrokes())
     try:
@@ -154,6 +165,10 @@ class SessionResultDto(_Camel):
     summary: str
     output: list[str]
     at: Timestamp
+    source: str = "tool"
+    note: str = ""
+    evidence: list[str] = []
+    recorded_by: str | None = None
     campaign_id: str
     campaign_title: str
     mode: str
@@ -181,10 +196,73 @@ def session_findings(request: Request, me: Me, s: State):
             title, paths, approver = sess.campaign_id, [], None
         for r in reversed(results):
             edges = views.edges_for_attack(s.snapshot, s.graph, s.analysis, r.attack, paths)
+            if r.edges:                                   # the operator named them
+                named = set(r.edges)
+                edges = views.edges_by_id(s.snapshot, s.graph, s.analysis, r.edges, paths) + \
+                    [m for m in edges if m.edge not in named]
             proven = set(proven_edges(r, paths, s.snapshot, s.graph, s.analysis))
             out.append(SessionResultDto(
                 session_id=sess.id, seq=r.seq, technique=r.technique, attack=r.attack, verdict=r.verdict,
-                summary=r.summary, output=r.output, at=r.at, campaign_id=sess.campaign_id, campaign_title=title,
+                summary=r.summary, output=r.output, at=r.at, source=r.source, note=r.note, evidence=r.evidence,
+                recorded_by=r.recorded_by, campaign_id=sess.campaign_id, campaign_title=title,
                 mode=sess.mode, operator=sess.operator, started_by=sess.started_by, approved_by=approver,
                 session_state=sess.state, edges=[EdgeMatchDto(**e.__dict__, validated=e.edge in proven) for e in edges]))
     return out
+
+
+# ---- recording findings, and the box's files ---------------------------------------------------------------------
+
+@router.post("/sessions/{session_id}/findings", status_code=201)
+async def record_finding(request: Request, session_id: str, me: Me,
+                         title: str = Form(...), verdict: str = Form(...), attack: str = Form(""),
+                         edges: str = Form(""), note: str = Form(""), evidence_text: str = Form("", alias="evidenceText"),
+                         files: list[UploadFile] = File(default_factory=list)):
+    """The Record finding panel: a finding with its evidence (terminal lines, pasted text, files)."""
+    svc = services(request)
+    uploads = []
+    for f in files[:10]:
+        data = await f.read(svc.sessions.MAX_EVIDENCE_BYTES + 1)
+        uploads.append((f.filename or "evidence", data))
+    split = lambda s: [x for x in s.replace(",", " ").split() if x]
+    try:
+        svc.sessions.record_finding(session_id, me.id, title=title, verdict=verdict, attack=split(attack),
+                                    edges=split(edges), note=note, evidence_text=evidence_text, files=uploads)
+    except LookupError:
+        raise HTTPException(404, f"no session {session_id}")
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    return {"ok": True}
+
+
+@router.get("/sessions/{session_id}/files", response_model=list[str])
+def session_files(request: Request, session_id: str, me: Me):
+    """The session's shell recordings (asciicast) and evidence files."""
+    try:
+        return services(request).sessions.files(session_id)
+    except LookupError:
+        raise HTTPException(404, f"no session {session_id}")
+
+
+@router.get("/sessions/{session_id}/files/{kind}/{name}")
+def session_file(request: Request, session_id: str, kind: str, name: str, me: Me):
+    try:
+        p = services(request).sessions.file(session_id, f"{kind}/{name}")
+    except LookupError:
+        p = None
+    if p is None:
+        raise HTTPException(404, "no such file")
+    media = "application/x-asciicast" if p.suffix == ".cast" else "application/octet-stream"
+    return FileResponse(p, media_type=media, filename=p.name,
+                        headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"})
+
+
+@router.post("/box/reset")
+def reset_box(request: Request, me: Me):
+    """Wipe the project's persistent attack-box home. Validators only; no session may be running."""
+    try:
+        services(request).sessions.reset_box(me.id)
+    except PermissionError as exc:
+        raise HTTPException(409 if "running" in str(exc) else 403, str(exc))
+    return {"ok": True}

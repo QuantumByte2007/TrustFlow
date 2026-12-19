@@ -64,3 +64,17 @@ export const api = {
   get: <T>(url: string) => call<T>("GET", url),
   post: <T>(url: string, body?: unknown) => call<T>("POST", url, body ?? {}),
 };
+
+/** A multipart form (files): the browser sets the boundary, so no Content-Type here. */
+export async function postForm<T>(url: string, form: FormData): Promise<T> {
+  const resp = await fetch(scoped(url), {
+    method: "POST", headers: { Accept: "application/json", "X-TrustFlow": "1" }, credentials: "same-origin", body: form,
+  });
+  const text = await resp.text();
+  const data = text ? safeJson(text) : null;
+  if (!resp.ok) {
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    throw new ApiError(resp.status, typeof detail === "string" ? detail : `${resp.status} ${resp.statusText}`);
+  }
+  return data as T;
+}

@@ -20,6 +20,11 @@ import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { CampaignStatus, Mono, SessionStateStatus, VerdictStatus, when, ago } from "../components/format";
 import { Empty, Info } from "../components/page";
 import Terminal from "../components/Terminal";
+import RecordFinding from "../components/RecordFinding";
+import CastReplay from "../components/CastReplay";
+import Grid from "@cloudscape-design/components/grid";
+import Link from "@cloudscape-design/components/link";
+import { scoped } from "../api/client";
 
 const ACTIVE = new Set(["provisioning", "ready", "stopping", "cleaning_up"]);
 
@@ -222,8 +227,14 @@ function SessionDetail({ s: first, onChanged }: { s: Session; onChanged: () => v
   const s = live.data ?? first;
   useEffect(() => setFollowing(ACTIVE.has(s.state)), [s.state]);
   const flash = useFlash();
+  const auth = useAuth();
   const [stopping, setStopping] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [selection, setSelection] = useState("");
+  const [replay, setReplay] = useState<string | null>(null);
+  const files = useApi<string[]>(`/api/sessions/${first.id}/files`, following ? 15000 : 0);
+  const isOperator = auth.me?.member === s.operator;
   const stop = async () => {
     setStopping(true);
     try {
@@ -243,13 +254,35 @@ function SessionDetail({ s: first, onChanged }: { s: Session; onChanged: () => v
         <SessionStateStatus state={s.state} />
         <Box variant="small">{s.mode} · operator <b>{s.operator}</b> · started by {s.startedBy}</Box>
         {s.mcpUrl && <Box variant="small">MCP <Mono>{s.mcpUrl}</Mono></Box>}
+        {isOperator && !recording && <Button iconName="add-plus" onClick={() => setRecording(true)}>Record finding</Button>}
         {ACTIVE.has(s.state) && <Button iconName="close" loading={stopping} onClick={() => setConfirm(true)}>Stop</Button>}
       </SpaceBetween>
       {s.agent && <AgentProgress agent={s.agent} />}
       {s.error && <Alert type={s.state === "failed" ? "error" : "warning"}
         header={s.state === "failed" ? "The session failed" : "Needs your attention"}>{s.error}</Alert>}
       {s.leftovers.length > 0 && <Alert type="warning" header="Cleanup left something behind">{s.leftovers.join(", ")}</Alert>}
-      {s.state !== "failed" && <Terminal sessionId={s.id} height={320} />}
+      <Grid gridDefinition={recording ? [{ colspan: { default: 12, l: 7 } }, { colspan: { default: 12, l: 5 } }] : [{ colspan: 12 }]}>
+        {s.state !== "failed" && ACTIVE.has(s.state)
+          ? <Terminal sessionId={s.id} height={recording ? 520 : 320} onSelection={setSelection} />
+          : <Box color="text-body-secondary">The session is {s.state.replace("_", " ")}: replay its shell recordings below.</Box>}
+        {recording && <RecordFinding sessionId={s.id} selection={selection}
+          onDone={() => { setRecording(false); files.reload(); }} />}
+      </Grid>
+      {(files.data?.length ?? 0) > 0 && (
+        <Section title="Recordings and evidence">
+          <SpaceBetween size="xxs">
+            {files.data!.map((f) => (
+              <SpaceBetween key={f} direction="horizontal" size="s" alignItems="center">
+                <Link external href={scoped(`/api/sessions/${s.id}/files/${f}`)}>{f}</Link>
+                {f.endsWith(".cast") && <Button variant="inline-link" onClick={() => setReplay(f)}>Replay</Button>}
+              </SpaceBetween>
+            ))}
+          </SpaceBetween>
+        </Section>
+      )}
+      <Modal visible={replay !== null} size="max" onDismiss={() => setReplay(null)} header={`Recording ${replay ?? ""}`}>
+        {replay && <CastReplay url={`/api/sessions/${s.id}/files/${replay}`} height={520} />}
+      </Modal>
       <Modal
         visible={confirm}
         onDismiss={() => setConfirm(false)}
@@ -263,6 +296,37 @@ function SessionDetail({ s: first, onChanged }: { s: Session; onChanged: () => v
         interrupted.
       </Modal>
     </SpaceBetween>
+  );
+}
+
+function ResetBox({ disabled }: { disabled: boolean }) {
+  const flash = useFlash();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const reset = async () => {
+    setBusy(true);
+    try {
+      await api.post("/api/box/reset");
+      flash.push({ type: "success", content: "The attack box's home was wiped: the next session starts clean." });
+      setOpen(false);
+    } catch (e) {
+      flash.push({ type: "error", header: "Could not reset the box", content: errorText(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Button disabled={disabled} onClick={() => setOpen(true)}>Reset box</Button>
+      <Modal visible={open} onDismiss={() => setOpen(false)} header="Reset the attack box?"
+        footer={<Box float="right"><SpaceBetween size="xs" direction="horizontal">
+          <Button variant="link" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="primary" loading={busy} onClick={reset}>Wipe the home</Button>
+        </SpaceBetween></Box>}>
+        Your home folder in this project's box (notes, scripts, tools in ~/bin, shell history) is deleted. Session
+        recordings, evidence and findings are kept. This cannot be undone.
+      </Modal>
+    </>
   );
 }
 
@@ -300,10 +364,14 @@ export function Sessions() {
         header={<Header
           variant="awsui-h1-sticky"
           counter={q.data ? `(${q.data.filter((s) => ACTIVE.has(s.state)).length} active)` : undefined}
+          actions={auth.me?.roles.includes("validator") &&
+            <ResetBox disabled={(q.data ?? []).some((s) => ACTIVE.has(s.state))} />}
           info={<Info title="Sessions">
             <p>Each session runs in its own disposable sandbox with a signed policy: only the campaign's techniques,
               only its connection, only until it expires.</p>
-            <p><b>Manual</b>: the operator types console commands such as <code>launch T1611 --live</code>.
+            <p><b>Manual</b>: the operator gets a real shell in the attack box (kubectl, stratus, peirates, trivy,
+              nmap…); <code>tf launch T1611 --live</code> runs a technique through TrustFlow, and the whole shell is
+              recorded. The home folder persists between the project's sessions.
               <b> Agentic</b>: the agent works; everyone watches the live log and anyone may press Stop.</p>
           </Info>}
         >Sessions</Header>}

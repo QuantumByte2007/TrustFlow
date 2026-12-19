@@ -82,37 +82,79 @@ The MCP server only **lists** the tools the session policy allows: the agent can
 Every call goes through the same pipeline in the MCP server: **session active? → tool allowed? → arguments in
 scope? → live allowed? → run with timeout → redact secrets → compute verdict → publish events → return result.**
 
-## 4. The console (manual mode)
+## 4. The attack box (manual mode)
 
-The web terminal in manual mode shows a TrustFlow console, not a raw shell. Each command becomes one MCP tool call.
+Manual mode gives the operator **a real bash shell inside the session's box**, in the web terminal: every
+keystroke goes straight to it (tab completion, Ctrl-C, vim, tmux), and the terminal's size follows the browser.
+The first design offered only a TrustFlow console with fixed commands. Operators found it unnatural, so it was
+replaced by the shell, with TrustFlow's commands kept as `tf`.
+
+**What is in the box.** kubectl (alias `k`, with completion), stratus, kubescape, peirates, trivy, nmap, ncat,
+curl, wget, jq, yq, dig, git, tmux, vim, openssh-client and python3. The user is `analyst` (uid 10001), not root,
+with no capabilities and no-new-privileges, on a read-only root file system.
+
+**What persists.** The home folder (`/work/home`) is a Docker volume per project (`box.home: auto` in
+`sandbox.yaml`, named `trustflow-home-<project>`): notes, scripts, shell history and tools in `~/bin` survive
+from one session to the next. The session's credentials, policy and attack state do not: they die with the
+container. **Reset box** (Sessions page, validators only, no session running) deletes the home volume.
+
+**What the box can reach** (`box.network` in `sandbox.yaml`):
+
+- `api-only` (the default): the box is on a private Docker network of its own (`--internal`, no way out). A
+  gateway container (`trustflow-sandbox forward`, same image, no credentials) joins the cluster's network,
+  resolves the API server and pins its address, then joins the private network under the API server's name. The
+  box reaches the API by its usual name, so TLS still matches, and nothing else: no internet, no other container.
+  In agentic mode the gateway also publishes the box's MCP port on `127.0.0.1`.
+- `full`: the box joins the target network as it is, which reaches the internet and every container on that
+  network. For labs that need to download tools during a session.
+
+The live check on the Goat lab: the API answered through the gateway, `example.com` did not resolve, and the
+KubeHound containers on the same Docker host were unreachable.
+
+**What is recorded.** The whole shell, as asciicast v2 (`/work/recordings/<session>-NNN.cast`: output and resizes,
+not keystrokes, so typed secrets are not stored twice). When the session closes, the recordings and the
+evidence files are copied into the session's folder. The web lists them under **Recordings and evidence**, and
+**Replay** plays a recording back, with long pauses shortened.
+
+**`tf`: TrustFlow's commands in the shell.** They go through the same pipeline as the agent's MCP tools, so the
+signed policy, the scope guard and the event log see them, and their verdicts become findings by themselves.
 
 | Command | Does |
 | --- | --- |
-| `help` | List commands |
-| `techniques [tactic]` | List the techniques this campaign allows, with their ATT&CK ids |
-| `show <id>` | Describe a technique: what it does, what it creates, how it is cleaned up |
-| `launch <ATT&CK id or technique> [--live]` | Resolve, warm up, detonate, check, report the verdict |
-| `cleanup [technique or all]` | Revert what was created |
-| `scan kubescape [namespaces]` | Run a scan; the result can be loaded into the graph |
-| `hound <query>` | Run a predefined KubeHound query |
-| `check <check id>` | Run a kit check from the playbook |
-| `status` | Session state, time left, what is still warmed up |
-| `exit` | Clean up and close the session |
+| `tf techniques` | The techniques this campaign allows, with their ATT&CK ids |
+| `tf show <id>` | What a technique does, what it creates, how it is cleaned up |
+| `tf launch <ATT&CK id or technique> [--live]` | Resolve, warm up, detonate, check, report the verdict |
+| `tf cleanup [technique or all]` | Revert what the session created |
+| `tf scan kubescape [namespaces]` | Scan the cluster's configuration |
+| `tf status` | Time left, scope, what is still warmed up |
+| `tf finding add ...` | Record a finding by hand (below) |
+| `tf finding list` | This session's findings and verdicts |
 
-**ATT&CK id resolution.** `launch` accepts an ATT&CK id (for example `T1611`) or a technique name
+Everything else the operator runs is their own. The session's token bounds it (the validator account's RBAC),
+the network setting bounds where it can go, and the recording keeps it.
+
+**Manual findings.** What the operator finds outside `tf launch` is recorded by hand: in the shell with
+`tf finding add --title ... --worked|--blocked|--inconclusive --attack T1552.007 --edge <edge id> --evidence
+file.txt`, or with the **Record finding** panel next to the web terminal. The panel takes a title, the verdict,
+ATT&CK ids, graph edges (picked from the project's graph), the terminal's selected lines, pasted text and files
+(up to 10 MB each). Shell findings are `finding` events in the session's log; web findings go to `manual.jsonl`
+in the session's folder; both appear under Findings → Sessions, marked "by hand". Only the session's operator
+records them.
+
+**ATT&CK id resolution.** `tf launch` accepts an ATT&CK id (for example `T1611`) or a technique name
 (`k8s.privilege-escalation.privileged-pod`). An ATT&CK id can match zero, one or several techniques:
 
 - none allowed in this campaign: refused, with the list of allowed ones;
 - one: it runs;
-- several: the console lists them and asks the technician to pick one.
+- several: it lists them and asks the operator to pick one.
 
-The mapping is TrustFlow's own, in `src/trustflow/contracts/attack_map.yaml` (shared by the sandbox and the core), reviewed like code. (This
-section first assumed Stratus publishes technique ids; it publishes ATT&CK *tactics* only.) A parent id matches its
+The mapping is TrustFlow's own, in `src/trustflow/contracts/attack_map.yaml` (shared by the sandbox and the core),
+reviewed like code. Stratus publishes ATT&CK *tactics* only, not technique ids. A parent id matches its
 sub-techniques: `T1098` matches `T1098.006`. Many ATT&CK ids have no Kubernetes technique at all: `T1010`
 (Application Window Discovery) is a desktop technique and is refused.
 
-**Raw shell.** Not offered. A full shell would bypass the scope guard and the evidence. If one is ever needed,
-it should be a separate, admin-only, recorded "break-glass" session (open question Q3).
+**Leaving the shell** (`exit`) does not end the session: the terminal offers **Reconnect**, which opens a new
+shell in the same box. Stop ends the session, cleans up and removes the box.
 
 ## 5. Agents
 
@@ -327,6 +369,10 @@ The graph shown on the dashboard is the collected snapshot with the sessions' pr
 | `blocked` | None. The technique ran as the sandbox's validator account, not as the edge's own workload, so a refusal does not show that the attacker on that edge is refused. Permission edges are refuted by permission checks instead (below) |
 | `error` | None |
 
+
+**Manual findings** follow the same rule. One that *worked* validates the edges the operator named, but only those
+on the campaign's paths, with `manual:<session>:<title>` as the evidence. One that names no edge falls back to its
+ATT&CK ids, like a tool verdict. *Blocked* and *inconclusive* stay findings and change no edge.
 ### Permission checks: proofs for permission edges
 
 An edge that stands for a permission (`CAN_LIST_SECRETS`, `TOKEN_LIST`, `TOKEN_BRUTEFORCE`, `POD_EXEC`,
@@ -358,6 +404,6 @@ graph collected before it and not after: a newer scan may have found a new bindi
 | --- | --- |
 | Q1 | ~~Validated vs refuted~~ **Decided 2026-12-17:** the latest exercised result wins; within one run, one holding technique validates the edge. Code: `src/trustflow/exposure/domain/rules.py` |
 | Q2 | Is one campaign approval enough for an agentic session that runs several live techniques, or must each live step be approved? Proposal: one approval per campaign, with an explicit technique list |
-| Q3 | Do we ever offer a raw shell? Proposal: no, until a real need appears |
+| Q3 | ~~Do we ever offer a raw shell?~~ Decided: yes. Manual mode is a recorded shell in the box, bounded by the session token and the `api-only` network (section 4) |
 | Q4 | Which Ollama model? Needs tool calling; test two or three on the kind test bench and keep the one that follows the tool schemas best |
 | Q5 | Sandbox target for development: a local `kind` cluster (fast, free) before the EKS sandbox |

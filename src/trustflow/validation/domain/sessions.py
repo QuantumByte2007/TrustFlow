@@ -243,9 +243,55 @@ class SessionService:
         return self.repo.stamp()
 
     def results(self, session_id: str):
-        """What the session found so far, from its saved event log (see record_events and stop)."""
+        """What the session found so far: its saved event log (see record_events and stop), tool verdicts and the
+        shell's `tf finding add`, then the findings recorded from the web."""
         from trustflow.validation.domain.session_results import technique_results
-        return technique_results(session_id, self.repo.events(session_id), self.attack_map)
+        log = self.repo.events(session_id) + "\n" + self.repo.manual(session_id)
+        return technique_results(session_id, log, self.attack_map)
+
+    MAX_EVIDENCE_BYTES = 10 * 1024 * 1024
+
+    def record_finding(self, session_id: str, by: str, *, title: str, verdict: str, attack: list[str],
+                       edges: list[str], note: str = "", evidence_text: str = "",
+                       files: list[tuple[str, bytes]] = ()) -> None:
+        """A finding the operator records from the web (the Record finding panel): what they tried, whether it
+        worked, the ATT&CK ids and graph edges it is about, and evidence (terminal lines, pasted text, files).
+        Only the session's operator records, while the session runs or after it closed."""
+        from trustflow.validation.domain.session_results import manual_finding_event
+        s = self.session(session_id)
+        if by != s.operator:
+            raise NotAllowed(f"only the operator ({s.operator}) records this session's findings")
+        if not title.strip():
+            raise ValueError("a finding needs a title")
+        if any(len(data) > self.MAX_EVIDENCE_BYTES for _, data in files):
+            raise ValueError("an evidence file is over 10 MB")
+        saved = []
+        if evidence_text.strip():
+            saved.append(self.repo.save_evidence(session_id, "terminal.txt", evidence_text.encode("utf-8")))
+        saved += [self.repo.save_evidence(session_id, name, data) for name, data in files]
+        seq = 1_000_000 + len(self.repo.manual(session_id).splitlines())   # after the box's own events
+        self.repo.add_manual(session_id, manual_finding_event(
+            title=title, verdict=verdict, attack=[a.strip().upper() for a in attack if a.strip()],
+            edges=[e.strip() for e in edges if e.strip()], note=note, evidence=saved, operator=by,
+            at=self.now(), seq=seq))
+
+    def files(self, session_id: str) -> list[str]:
+        """The session's recordings and evidence files (copied from the box when it closes, or recorded here)."""
+        self.session(session_id)
+        return self.repo.files(session_id)
+
+    def file(self, session_id: str, relative: str):
+        self.session(session_id)
+        return self.repo.file(session_id, relative)
+
+    def reset_box(self, by: str) -> bool:
+        """Wipe the project's persistent home ("Reset box"). Validators only, and only while no session runs."""
+        if Role.validator.value not in self._roles(by):
+            raise NotAllowed(f"{by} does not hold the validator role")
+        if any(s.state in ACTIVE for s in self.repo.list()):
+            raise NotAllowed("a session is running: stop it first")
+        reset = getattr(self.provisioner, "reset_home", None)
+        return bool(reset()) if reset else True
 
     def expire(self) -> list[Session]:
         """Stop every running session past its expiry (the campaign's hard stop). Call it periodically."""

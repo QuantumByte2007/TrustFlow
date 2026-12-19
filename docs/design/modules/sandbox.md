@@ -114,11 +114,16 @@ classDiagram
 
 Adding a tool = one `Tool` class. Adding a console command = one `Command` class. Neither touches the scope guard.
 
+The console's commands now run as `tf <command>` from the operator's shell (`tf.py` calls `one_command`), and
+the interactive console stays for `lab/sandbox/session.sh`.
+
 ## The image
 
-Base: a small Linux image with `kubectl`, `kubescape`, `kubehound`, `stratus` and the PoC kit at pinned versions,
-the MCP server and the console. Non-root user, read-only root, no package manager at runtime. Built and scanned in
-CI; the image digest is recorded in every session's evidence.
+Debian slim with pinned, checksum-verified tools: `kubectl`, `kubescape`, `stratus` (behind a wrapper that keeps
+its state out of the operator's home), `peirates`, `trivy`, `yq`, plus the usual shell tools (bash, curl, jq, git,
+vim, tmux, nmap, ncat, dig, openssh-client). The MCP server, `tf` and the shell bridge are in the same Python
+package. User `analyst` (uid 10001), read-only root, no capabilities. Built in CI. The same image runs the
+gateway (`trustflow-sandbox forward`).
 
 ## In the code today
 
@@ -133,3 +138,6 @@ CI; the image digest is recorded in every session's evidence.
 | `tools/` | `Tool` and one class per tool; `verdict_of` in `stratus.py` is the coded pass condition |
 | `console/` | `Console` (`repl.py`), `CommandParser` + `Command` classes (`commands.py`); `pick_technique` is the `TechniqueResolver` |
 | `app.py` | Composition root |
+| `shell.py` | The operator's shell: bash on a pseudo-terminal, the in-band resize sequence, the asciicast recorder |
+| `tf.py` | `tf`: the console's commands from the shell, and `tf finding add/list` |
+| `forward.py` | The gateway of `box.network: api-only`: relays the cluster API (and MCP) to the box's private network |

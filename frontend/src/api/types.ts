@@ -196,6 +196,7 @@ export interface SessionResult {
   output: string[]; at: string; campaignId: string; campaignTitle: string; mode: "manual" | "agentic";
   operator: string; startedBy: string; approvedBy: string | null; sessionState: SessionState;
   edges: SessionEdgeMatch[];
+  source: "tool" | "manual"; note: string; evidence: string[]; recordedBy: string | null;
 }
 
 export interface PermissionVerdict {

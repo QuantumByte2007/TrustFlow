@@ -84,6 +84,7 @@ class EventType(str, Enum):
     tool_finished = "tool.finished"
     tool_denied = "tool.denied"  # the scope guard refused the call
     agent_note = "agent.note"    # the agent says what it does next and why (agentic mode only)
+    finding = "finding"          # the operator recorded a finding by hand (`tf finding add`, or the web panel)
 
 
 class ToolEvent(_M):

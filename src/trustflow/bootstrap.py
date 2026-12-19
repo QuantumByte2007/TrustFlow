@@ -45,8 +45,18 @@ def _cookie_secret(state_dir: Path) -> bytes:
     return secret_file.read_bytes()
 
 
+def _home_volume(setting: str | None, project_id: str) -> str | None:
+    """sandbox.yaml `box.home`: auto = one docker volume per project; null = a fresh home every session."""
+    import re
+    if not setting:
+        return None
+    if setting == "auto":
+        return "trustflow-home-" + (re.sub(r"[^a-zA-Z0-9_.-]", "-", project_id) or "default")
+    return setting
+
+
 def _project_sessions(*, connections_path: Path, team: Team, signer, state_dir: Path, sandbox_path: Path,
-                      default_agents: dict | None = None):
+                      default_agents: dict | None = None, project_id: str = "default"):
     """One project's governance (campaigns, approvals) and session service, over its own state folder."""
     from trustflow.contracts.attack import attack_map
     from trustflow.governance.adapters.json_campaigns import JsonCampaignRepository
@@ -66,7 +76,8 @@ def _project_sessions(*, connections_path: Path, team: Team, signer, state_dir: 
         agents = HttpAgentLauncher(config.agents.url, config.agents.token_file)
         budget = config.agents.budget
     sessions = SessionService(team, gov, KubeExecCredentials(conns, config),
-                              DockerProvisioner(config, state_dir / "sessions", signer.public_pem),
+                              DockerProvisioner(config, state_dir / "sessions", signer.public_pem,
+                                                _home_volume(config.box.home, project_id)),
                               JsonSessionRepository(state_dir / "sessions"), agents=agents, agent_budget=budget,
                               attack_map=attack_map())
     return conns, gov, sessions
@@ -125,7 +136,8 @@ def project_services(ws, project, auth: WorkspaceAuth | None) -> ValidationServi
         return None
     conns, gov, sessions = _project_sessions(connections_path=project.connections, team=auth.team,
                                              signer=Ed25519FileSigner(ws.key), state_dir=project.state,
-                                             sandbox_path=project.sandbox, default_agents=ws.agents)
+                                             sandbox_path=project.sandbox, default_agents=ws.agents,
+                                             project_id=project.id)
     return ValidationServices(team=auth.team, connections=conns, governance=gov, sessions=sessions,
                               accounts=auth.accounts, cookie_secret=auth.cookie_secret)
 

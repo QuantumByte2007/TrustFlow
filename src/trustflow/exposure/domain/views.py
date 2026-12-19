@@ -343,16 +343,29 @@ def attack_matches(edge_ids: list[str], technique_ids: list[str]) -> bool:
     return any(a == t or t.startswith(a + ".") or a.startswith(t + ".") for a in edge_ids for t in technique_ids)
 
 
+def campaign_path_edges(g: nx.DiGraph, res: Analysis, campaign_paths: list[str]) -> set[str]:
+    """The ids of every edge on the paths a campaign names (by path label)."""
+    labels, wanted = path_labels(res), set(campaign_paths)
+    return {h.edge for p in res.paths if labels.get(path_key(p)) in wanted for h in path_hops(g, p)}
+
+
+def edges_by_id(snap: GraphSnapshot, g: nx.DiGraph, res: Analysis, edge_ids: list[str],
+                campaign_paths: list[str]) -> list[EdgeMatch]:
+    """The named edges (a manual finding's), in the order given; unknown ids are left out."""
+    on_paths, names = campaign_path_edges(g, res, campaign_paths), node_names(g)
+    by_id = {e.id: e for e in snap.edges}
+    return [EdgeMatch(edge=e.id, source=names.get(e.from_.id, e.from_.id), target=names.get(e.to.id, e.to.id),
+                      kind=e.kind, status=e.status, attack=list(e.attack), on_campaign_path=e.id in on_paths)
+            for e in (by_id.get(i) for i in edge_ids) if e is not None]
+
+
 def edges_for_attack(snap: GraphSnapshot, g: nx.DiGraph, res: Analysis, attack: list[str],
                      campaign_paths: list[str]) -> list[EdgeMatch]:
     """The edges a technique with these ATT&CK ids is evidence about, the ones on the campaign's paths first.
     Informational: matching does not change an edge's status."""
     if not attack:
         return []
-    labels = path_labels(res)
-    on_paths = {h.edge for p in res.paths if labels.get(path_key(p)) in set(campaign_paths)
-                for h in path_hops(g, p)}
-    names = node_names(g)
+    on_paths, names = campaign_path_edges(g, res, campaign_paths), node_names(g)
     out = [EdgeMatch(edge=e.id, source=names.get(e.from_.id, e.from_.id), target=names.get(e.to.id, e.to.id),
                      kind=e.kind, status=e.status, attack=list(e.attack), on_campaign_path=e.id in on_paths)
            for e in snap.edges if attack_matches(list(e.attack), attack)]

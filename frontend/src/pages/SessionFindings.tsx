@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { EdgeStatus, SessionResult } from "../api/types";
 import { useApi } from "../api/useApi";
+import { scoped } from "../api/client";
 import { useAuth, usePanel } from "../app/context";
 import { EdgeLink, Section } from "../components/details/common";
 import { ago, attackUrl, EdgeStatusIndicator, Mono, SessionStateStatus, VerdictStatus, when } from "../components/format";
@@ -18,6 +19,7 @@ import { Empty } from "../components/page";
 import { NeedsLogin } from "./Validation";
 
 const short = (technique: string) => technique.split(".").slice(1).join(" · ") || technique;
+const title = (r: SessionResult) => (r.source === "manual" ? r.technique : short(r.technique));
 
 function AttackLinks({ ids }: { ids: string[] }) {
   if (!ids.length) return <>-</>;
@@ -29,6 +31,8 @@ function AttackLinks({ ids }: { ids: string[] }) {
 }
 
 function Operator({ r }: { r: SessionResult }) {
+  if (r.source === "manual")
+    return <SpaceBetween size="xxs" direction="horizontal"><Badge color="grey">by hand</Badge><span>{r.recordedBy ?? r.operator}</span></SpaceBetween>;
   return r.mode === "agentic"
     ? <SpaceBetween size="xxs" direction="horizontal"><Badge color="blue">agent</Badge><span>{r.operator}</span></SpaceBetween>
     : <span>{r.operator}</span>;
@@ -45,7 +49,8 @@ function ResultDetail({ r }: { r: SessionResult }) {
         <Box variant="small">{r.summary}</Box>
       </SpaceBetween>
       <KeyValuePairs columns={3} items={[
-        { label: "Technique", value: <Mono>{r.technique}</Mono> },
+        { label: r.source === "manual" ? "Finding" : "Technique",
+          value: r.source === "manual" ? r.technique : <Mono>{r.technique}</Mono> },
         { label: "ATT&CK", value: <AttackLinks ids={r.attack} /> },
         { label: "When", value: when(r.at) },
         { label: "Campaign", value: r.campaignTitle },
@@ -58,12 +63,23 @@ function ResultDetail({ r }: { r: SessionResult }) {
       <Button iconName="script" onClick={() => nav("/validation/sessions", { state: { open: r.sessionId } })}>
         Open the session log
       </Button>
-      <Section title="Output">
-        {r.output.length
-          ? <pre className="tf-output">{r.output.join("\n")}</pre>
-          : <Box variant="small" color="text-body-secondary">The tool printed nothing.</Box>}
-      </Section>
-      <Section title={`Graph edges of the same technique (${r.edges.length})`}>
+      {r.source === "manual" ? (
+        <Section title="Evidence">
+          <SpaceBetween size="xs">
+            {r.note && <Box>{r.note}</Box>}
+            {r.evidence.length
+              ? r.evidence.map((f) => <Link key={f} external href={scoped(`/api/sessions/${r.sessionId}/files/${f}`)}>{f}</Link>)
+              : <Box variant="small" color="text-body-secondary">No file attached: the session's shell recording has the rest.</Box>}
+          </SpaceBetween>
+        </Section>
+      ) : (
+        <Section title="Output">
+          {r.output.length
+            ? <pre className="tf-output">{r.output.join("\n")}</pre>
+            : <Box variant="small" color="text-body-secondary">The tool printed nothing.</Box>}
+        </Section>
+      )}
+      <Section title={r.source === "manual" ? `Graph edges (${r.edges.length})` : `Graph edges of the same technique (${r.edges.length})`}>
         <Box variant="small" color="text-body-secondary">
           Edges whose ATT&CK ids match this technique{onPaths ? `, the ${onPaths} on the campaign's paths first` : ""}.{" "}
           {validated > 0
@@ -101,7 +117,7 @@ export default function SessionFindings() {
   const count = (v: string) => all.filter((r) => r.verdict === v).length;
   const items = filter === "all" ? all : all.filter((r) => r.verdict === filter);
   const open = (r: SessionResult) =>
-    show({ type: "custom", title: `${short(r.technique)}: ${r.verdict}`, key: `${r.sessionId}-${r.seq}`, body: <ResultDetail r={r} /> });
+    show({ type: "custom", title: `${title(r)}: ${r.verdict}`, key: `${r.sessionId}-${r.seq}`, body: <ResultDetail r={r} /> });
   return (
     <NeedsLogin>
       <Table
@@ -113,7 +129,7 @@ export default function SessionFindings() {
         header={
           <Header
             counter={`(${all.length})`}
-            description="Every technique a validation session detonated, with the verdict the sandbox recorded. Click one for its output and the graph edges it is about."
+            description="Every technique a validation session detonated, with the verdict the sandbox recorded, and every finding an operator recorded by hand. Click one for its output or evidence and the graph edges it is about."
             actions={
               <SegmentedControl
                 selectedId={filter}
@@ -133,7 +149,7 @@ export default function SessionFindings() {
         empty={<Empty title="No session verdict yet">Start a session from an approved campaign: every detonation lands here.</Empty>}
         columnDefinitions={[
           { id: "verdict", header: "Verdict", cell: (r) => <VerdictStatus verdict={r.verdict} /> },
-          { id: "technique", header: "Technique", cell: (r) => <Link onFollow={(e) => { e.preventDefault(); open(r); }} href="#">{short(r.technique)}</Link> },
+          { id: "technique", header: "Technique", cell: (r) => <Link onFollow={(e) => { e.preventDefault(); open(r); }} href="#">{title(r)}</Link> },
           { id: "attack", header: "ATT&CK", cell: (r) => <AttackLinks ids={r.attack} /> },
           { id: "campaign", header: "Campaign", cell: (r) => r.campaignTitle },
           { id: "operator", header: "Run by", cell: (r) => <Operator r={r} /> },

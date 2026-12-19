@@ -50,7 +50,7 @@ jobs:
       - name: Build
         run: docker build -f sandbox/Dockerfile -t trustflow-sandbox:ci .
       - name: Tools are present
-        run: docker run --rm --entrypoint sh trustflow-sandbox:ci -c 'stratus list --platform kubernetes >/dev/null && kubectl version --client && kubescape version; id -u | grep -qx 10001'
+        run: docker run --rm --entrypoint sh trustflow-sandbox:ci -c 'stratus list --platform kubernetes >/dev/null && kubectl version --client && kubescape version && peirates --help >/dev/null 2>&1; trivy --version && yq --version && command -v bash tmux nmap ncat jq tf >/dev/null && trustflow-sandbox forward --help >/dev/null; id -u | grep -qx 10001'
       - name: Terraform installs every provider the Kubernetes techniques need, with no network
         run: |
           docker run --rm --network none --read-only --tmpfs /tmp:rw,exec --tmpfs /work:rw,exec,uid=10001,gid=10001 \

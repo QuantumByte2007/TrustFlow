@@ -91,6 +91,16 @@ class SessionRepository(Protocol):
 
     def stamp(self) -> tuple: ...                                  # changes when any saved log changes
 
+    def add_manual(self, session_id: str, record: dict) -> None: ...   # a finding recorded from the web
+
+    def manual(self, session_id: str) -> str: ...
+
+    def save_evidence(self, session_id: str, name: str, data: bytes) -> str: ...   # -> its path in the session
+
+    def file(self, session_id: str, relative: str): ...            # a recording or evidence file, or None
+
+    def files(self, session_id: str) -> list[str]: ...
+
     def save_secret(self, session_id: str, name: str, value: str) -> None: ...
 
 

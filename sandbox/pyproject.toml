@@ -13,6 +13,7 @@ dependencies = ["trustflow", "mcp>=2.3,<3", "cryptography>=42", "pyyaml>=6.0", "
 
 [project.scripts]
 trustflow-sandbox = "trustflow_sandbox.__main__:main"
+tf = "trustflow_sandbox.tf:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

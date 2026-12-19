@@ -104,6 +104,16 @@ class CleanupArgs(Args):
                            pattern=TECHNIQUE + "|^all$")
 
 
+STATUS_ROW = re.compile(r"(k8s\.[\w.-]+)\s*\|.*\|\s*(WARM|DETONATED)\s*\|?\s*$", re.MULTILINE)
+
+
+async def _not_cold(ctx: ToolContext) -> set[str]:
+    """Techniques Stratus itself holds as warm or detonated: those `tf` started, and those the operator ran by hand
+    in the shell (both share the session's Stratus state). Cleanup reverts them all."""
+    r = await ctx.runner.run([STRATUS, "status"], timeout=60)
+    return {t for t, _ in STATUS_ROW.findall(r.output)} if r.exit_code == 0 else set()
+
+
 class StratusCleanup(BaseTool):
     name = "stratus_cleanup"
     description = "Remove what warm-up and detonation created. Runs even after Stop or expiry."
@@ -120,7 +130,7 @@ class StratusCleanup(BaseTool):
         return []
 
     async def run(self, args: CleanupArgs, ctx: ToolContext) -> ToolResult:
-        targets = sorted(ctx.state.warm) if args.technique == "all" else [args.technique]
+        targets = sorted(ctx.state.warm | await _not_cold(ctx)) if args.technique == "all" else [args.technique]
         failed, outputs = [], []
         for t in targets:
             r = await ctx.runner.run([STRATUS, "cleanup", t], timeout=TIMEOUT, on_line=ctx.on_line)

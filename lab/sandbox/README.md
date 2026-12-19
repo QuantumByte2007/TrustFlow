@@ -6,30 +6,24 @@ Prerequisites: the lab of [../README.md](../README.md) running, the image built 
 docker build -f sandbox/Dockerfile -t trustflow-sandbox:dev .
 ```
 
-## Manual mode: the console
+## Manual mode: the attack box
 
-```bash
-lab/sandbox/session.sh
-```
-
-The script applies [validator-rbac.yaml](../../src/trustflow/workspace/validator-rbac.yaml), mints a 30-minute token for the
-`trustflow-validator` ServiceAccount, issues a session policy signed with `out/keys/policy-signing.key`
-(`trustflow session-policy`, operator `technician`, approved by `lab-owner`), and starts the container
-hardened as ADR 0006 says: read-only root, `/work` on tmpfs, all capabilities dropped, no-new-privileges,
-CPU, memory and PID limits, network `kind` only.
+Sessions start from the web UI (below). The operator gets a real bash shell in the box:
 
 ```
-trustflow:s-...> techniques
-trustflow:s-...> launch T1611 --live        # asks: hostpath-volume or privileged-pod
+tf s-... /work $ k get pods -n big-monolith
+tf s-... /work $ tf techniques
+tf s-... /work $ tf launch T1611 --live        # asks: hostpath-volume or privileged-pod
   => k8s.privilege-escalation.privileged-pod: HOLDS: the cluster let it happen
-trustflow:s-...> launch T1098.006 --live
-  => k8s.persistence.create-admin-clusterrole: BLOCKED: the cluster refused it
-trustflow:s-...> cleanup
-trustflow:s-...> exit
+tf s-... /work $ kubectl get secrets -n big-monolith > /tmp/secrets.txt
+tf s-... /work $ tf finding add -t "big-monolith-sa reads its namespace's secrets" --worked -a T1552.007 \
+                   --evidence /tmp/secrets.txt
+tf s-... /work $ tf cleanup
 ```
 
-Both verdicts are real: the ServiceAccount may create privileged pods but not ClusterRoles. Without `--live`,
-`launch` only explains what it would do.
+The box reaches only the cluster's API (`box.network: api-only`), the home folder persists between the project's
+sessions, and the whole shell is recorded. See [docs/design/03-validation-sandbox.md](../../docs/design/03-validation-sandbox.md),
+section 4. `lab/sandbox/session.sh` still starts a box by hand, without the web.
 
 ## Agentic mode: MCP over HTTP
 
