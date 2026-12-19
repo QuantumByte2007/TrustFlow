@@ -44,6 +44,8 @@ def enumerate_paths(g: nx.DiGraph) -> list[AttackPath]:
         for t in jewels(g):
             for nodes in nx.all_simple_paths(g, s, t, cutoff=MAX_PATH_LEN):
                 hops = list(zip(nodes, nodes[1:]))
+                if any(g[u][v]["status"] == "refuted" for u, v in hops):
+                    continue            # a step the cluster refused: no attack path goes through it
                 validated = all(g[u][v]["status"] == "validated" for u, v in hops)
                 labels = sorted(set.intersection(*(set(g[u][v]["paths"]) for u, v in hops))) if hops else []
                 p = AttackPath(nodes=nodes, likelihood=path_likelihood(g, nodes), entry=s, jewel=t, tier="",
@@ -83,10 +85,11 @@ def _connected_pairs(g: nx.DiGraph) -> list[tuple[str, str]]:
 def choke_points(g: nx.DiGraph, paths: list[AttackPath], pairs: list[tuple[str, str]]) -> list[ChokePoint]:
     rows = []
     for n in pivots(g):
-        h = g.copy()
-        h.remove_node(n)
-        cut = sum(1 for s, t in pairs if not nx.has_path(h, s, t))
         through = sum(1 for p in paths if n in p.nodes[1:-1])
+        if not through:                 # most nodes lie on no path: nothing to cut, no need to look
+            continue
+        h = nx.restricted_view(g, [n], [])          # g without n, without copying it
+        cut = sum(1 for s, t in pairs if not nx.has_path(h, s, t))
         if through:
             rows.append(ChokePoint(node=n, name=g.nodes[n]["name"], paths_through=through, pairs_cut=cut,
                                    fix=g.nodes[n]["fix"], effort=g.nodes[n]["fix_effort"]))

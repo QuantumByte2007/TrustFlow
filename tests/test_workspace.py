@@ -128,6 +128,9 @@ def _fake_context(monkeypatch):
     info = ContextInfo(context="prod-ro", cluster="prod", server="https://10.0.0.1:6443", ca_data="Q0E=")
     monkeypatch.setattr(bootstrap.kube, "context_info", lambda context, kubeconfig=None: info)
     monkeypatch.setattr(bootstrap.kube, "reach", lambda i: Reach(network="bridge", api_server=i.server))
+    from trustflow.validation.adapters.kubectl_access_review import KubectlAccessReview
+    from trustflow.validation.domain.permissions import Answer
+    monkeypatch.setattr(KubectlAccessReview, "review", lambda self, qs: [Answer(True) for _ in qs])  # no cluster here
 
 
 def test_project_add_turns_any_kubectl_context_into_a_project(ws, monkeypatch, capsys):

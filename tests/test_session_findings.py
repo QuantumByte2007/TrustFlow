@@ -101,7 +101,7 @@ def test_apply_proofs_validates_with_the_session_as_evidence_and_only_holds_coun
     from trustflow.exposure.api import EdgeProof, apply_proofs
     snap = b.snapshots.load(FIX / "graph.yaml")
     edge = next(e for e in snap.edges if e.status != "validated")
-    after, changes = apply_proofs(snap, [EdgeProof(edge.id, "s-1", PRIV, datetime.now(timezone.utc))])
+    after, changes = apply_proofs(snap, [EdgeProof(edge.id, datetime.now(timezone.utc), evidence=f"session:s-1:{PRIV}")])
     proven = next(e for e in after.edges if e.id == edge.id)
     assert proven.status == "validated" and f"session:s-1:{PRIV}" in proven.evidence and changes
     assert next(e for e in snap.edges if e.id == edge.id).status == edge.status        # the input is untouched

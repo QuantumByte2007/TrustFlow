@@ -89,6 +89,8 @@ and 7.3. It calls `governance.session_policy` to start. Its verdicts reach the g
 | `PolicySource` | `governance.Governance.session_policy` (signed from the approved campaign) | |
 | `CredentialIssuer` | `KubeExecCredentials` (the connection's `execCommand`, one token per session) | |
 | `SessionRepository` | JSON files | Postgres |
+| `AccessReviewer` | `KubectlAccessReview` (SubjectAccessReviews in one `kubectl create -f -` per 200 questions) | The Kubernetes API directly |
+| `PermissionCheckRepository` | `JsonPermissionChecks` (`<project>/state/permission-checks/pc-*.json`) | Postgres |
 
 ## From today's code
 

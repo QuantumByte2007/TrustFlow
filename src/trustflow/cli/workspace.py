@@ -216,7 +216,41 @@ def cmd_project_scan(args) -> int:
               f"({s['mapped']} edges from {s['failed']} findings)")
     print(f"{p.id}: graph.yaml, {len(snap.nodes)} nodes, {len(snap.edges)} edges"
           + (f"; previous graph kept as snapshots/{archived.name}" if archived else ""))
+    if args.permission_check and p.cluster is not None:
+        _check(p, snap, by=args.by)       # a failed check leaves the new graph in place; scan still succeeded
     return 0
+
+
+def _check(p, snap, by: str) -> int:
+    """Run a permission check and print its summary; 1 when the cluster could not be asked."""
+    try:
+        check = bootstrap.check_permissions(p, snap, by=by)
+    except (ValueError, RuntimeError, OSError) as exc:
+        print(f"permission check: {exc}", file=sys.stderr)
+        return 1
+    c = check.counts()
+    print(f"permission check {check.id}: {c['allowed']} edges allowed (validated), {c['denied']} denied (refuted), "
+          f"{c['unknown']} unknown")
+    for v in check.verdicts:
+        if v.verdict == "denied":
+            print(f"  refuted  {v.source} -{v.kind}-> {v.target}: {v.reason}")
+    if check.skipped:
+        print("  not decided by a permission (need a live test): "
+              + ", ".join(f"{k} {n}" for k, n in check.skipped.items()))
+    return 0
+
+
+def cmd_project_check(args) -> int:
+    ws = bootstrap.load_workspace(args.workspace)
+    try:
+        p = ws.project(args.project)
+    except KeyError as exc:
+        print(exc.args[0], file=sys.stderr)
+        return 1
+    if not p.graph.is_file():
+        print(f"project {p.id} has no graph yet: trustflow project scan {args.workspace} {p.id}", file=sys.stderr)
+        return 1
+    return _check(p, bootstrap.load_snapshot(p.graph), by=args.by)
 
 
 def register(sub) -> None:
@@ -263,4 +297,11 @@ def register(sub) -> None:
     ps.add_argument("--image", help="scanner image (default: the project's sandbox image)")
     ps.add_argument("--network"); ps.add_argument("--api-server")
     ps.add_argument("--exclude-namespaces", nargs="*", default=None)
+    ps.add_argument("--no-permission-check", dest="permission_check", action="store_false",
+                    help="skip asking the cluster whether the permission edges hold (read-only, on by default)")
+    ps.add_argument("--by", default="analyst", help="who ran the scan, for the permission check's record")
     ps.set_defaults(f=cmd_project_scan)
+    pc = psub.add_parser("check", help="ask the cluster whether each permission edge holds (read-only)")
+    pc.add_argument("workspace"); pc.add_argument("project")
+    pc.add_argument("--by", default="analyst", help="who ran it (default %(default)s)")
+    pc.set_defaults(f=cmd_project_check)

@@ -10,6 +10,7 @@ from trustflow.contracts.session import SignedPolicy
 
 if TYPE_CHECKING:
     from trustflow.validation.domain.engine import Plan, Project
+    from trustflow.validation.domain.permissions import Answer, PermissionCheck, Question
     from trustflow.validation.domain.sessions import Session
 
 
@@ -101,3 +102,19 @@ class AgentLauncher(Protocol):
     def cancel(self, session_id: str) -> AgentStatus | None: ...
 
     def status(self, session_id: str) -> AgentStatus | None: ...
+
+
+# ---- permission checks (validation/domain/permissions.py) ------------------------------------------------------------
+
+class AccessReviewer(Protocol):
+    """The cluster's own authorizer: one answer per question, in order. Read-only (SubjectAccessReview)."""
+
+    def review(self, questions: list["Question"]) -> list["Answer"]: ...
+
+
+class PermissionCheckRepository(Protocol):
+    def save(self, check: "PermissionCheck") -> None: ...
+
+    def latest(self) -> "PermissionCheck | None": ...
+
+    def stamp(self) -> tuple: ...                                  # changes when a check is saved

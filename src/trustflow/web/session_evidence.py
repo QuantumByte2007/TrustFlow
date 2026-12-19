@@ -43,6 +43,6 @@ class SessionEvidence:
             if not paths:
                 continue
             for r in self.sessions.results(s.id):
-                out += [EdgeProof(edge=e, session=s.id, technique=r.technique, at=r.at)
+                out += [EdgeProof(edge=e, at=r.at, evidence=f"session:{s.id}:{r.technique}")
                         for e in proven_edges(r, paths, snap, g, res)]
         return out

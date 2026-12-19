@@ -45,7 +45,7 @@ class ProjectState:
     history: list[dict]
     previous: PreviousSnapshot | None
     project: Project | None             # None when the folder holds no validation project (team, playbook)
-    session_changes: tuple[str, ...] = ()   # edges the validation sessions proved (web/session_evidence.py)
+    session_changes: tuple[str, ...] = ()   # edges sessions and permission checks proved (web/check_evidence.py)
 
     @property
     def project_dir(self) -> Path:
@@ -86,7 +86,7 @@ class ProjectFiles:
 
     def __init__(self, graph_path: str | Path, connections_path: str | Path, snapshots_dir: str | Path | None = None,
                  assumptions: Assumptions | None = None, overlay=None):
-        self.overlay = overlay          # SessionEvidence, when validation sessions are switched on
+        self.overlay = overlay          # session verdicts and permission checks (web/check_evidence.Overlays)
         self.graph_path = Path(graph_path)
         self.connections_path = Path(connections_path)
         self.snapshots_dir = Path(snapshots_dir) if snapshots_dir else self.graph_path.parent / "snapshots"

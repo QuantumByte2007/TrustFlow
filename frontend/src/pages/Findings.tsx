@@ -15,6 +15,7 @@ import { usePanel } from "../app/context";
 import { EdgeLink, NodeLink, Section } from "../components/details/common";
 import { Mono, pct, TierStatus, VerdictStatus, when } from "../components/format";
 import { Await, Empty, Info } from "../components/page";
+import PermissionFindings from "./PermissionFindings";
 import SessionFindings from "./SessionFindings";
 
 function FindingDetail({ f }: { f: Finding }) {
@@ -56,6 +57,9 @@ export default function Findings() {
             <p><b>Sessions</b>: every technique a validation session detonated in the sandbox cluster, with the
               verdict the sandbox recorded (holds: the attack step worked; blocked: the cluster refused it; error:
               the test could not decide), its output, and the graph edges of the same ATT&CK technique.</p>
+            <p><b>Permissions</b>: for every edge that stands for a permission (reading secrets, exec into pods,
+              patching pods, listing tokens), the cluster's own authorizer was asked whether that identity holds it.
+              Allowed validates the edge; denied refutes it, and the paths through it drop out.</p>
             <p><b>Playbook runs</b>: what the latest playbook run proved, path by path, with the owner to notify and
               the fix to apply.</p>
           </Info>}
@@ -69,6 +73,7 @@ export default function Findings() {
         onChange={(e) => setTab(e.detail.activeTabId)}
         tabs={[
           { id: "sessions", label: "Sessions", content: <SessionFindings /> },
+          { id: "permissions", label: "Permissions", content: <PermissionFindings /> },
           { id: "runs", label: "Playbook runs", content: <PlaybookRuns /> },
         ]}
       />

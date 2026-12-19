@@ -324,8 +324,33 @@ The graph shown on the dashboard is the collected snapshot with the sessions' pr
 | Verdict | Effect on the graph |
 | --- | --- |
 | `holds` | The matching edges **on the campaign's paths** become `validated`, with `session:<id>:<technique>` as evidence. A campaign that names no path validates nothing |
-| `blocked` | None. The technique ran as the sandbox's validator account, not as the edge's own workload, so a refusal does not show that the attacker on that edge is refused. Refuting edges waits for per-edge identities (KubeHound, phase 3) |
+| `blocked` | None. The technique ran as the sandbox's validator account, not as the edge's own workload, so a refusal does not show that the attacker on that edge is refused. Permission edges are refuted by permission checks instead (below) |
 | `error` | None |
+
+### Permission checks: proofs for permission edges
+
+An edge that stands for a permission (`CAN_LIST_SECRETS`, `TOKEN_LIST`, `TOKEN_BRUTEFORCE`, `POD_EXEC`,
+`POD_ATTACH`, `CONTAINER_ATTACH`, `POD_PATCH`, `IDENTITY_IMPERSONATE`) starts at an identity. Whether that identity
+holds the permission is a question the cluster's own authorizer answers exactly, for that identity and that
+namespace, without anyone doing anything: a SubjectAccessReview. No campaign, no sandbox, no approval: it is
+read-only and goes out with the project's own kubectl context (`create subjectaccessreviews`). Nobody is
+impersonated.
+
+| Answer | Effect on the graph |
+| --- | --- |
+| allowed | `validated`, with the authorizer's reason as evidence (`check:<id>: ... RBAC: allowed by RoleBinding "secret-reader-binding/big-monolith" of Role "secret-reader" ...`) |
+| denied, where the edge says it applies | `refuted`: the paths through it drop out |
+| denied, edge does not say where it applies | None: the permission may be granted in a namespace nobody asked about |
+| no answer | None |
+
+Where a secrets edge applies comes from the collectors (`reads secrets in <ns>` / `every namespace`, from the
+binding: a RoleBinding's namespace, or every namespace for a ClusterRoleBinding); for the other kinds, from the
+target's namespace. Escapes, token theft from a mount and exploits are not permissions: they still need a session.
+
+A check runs after every `trustflow project scan` (`--no-permission-check` to skip), with `trustflow project check`,
+or from the web (Findings, Permissions tab, "Check now"). It describes the cluster when it ran, so it applies to a
+graph collected before it and not after: a newer scan may have found a new binding. Code:
+`validation/domain/permissions.py`, `validation/adapters/kubectl_access_review.py`, `web/check_evidence.py`.
 
 ## 10. Open questions
 

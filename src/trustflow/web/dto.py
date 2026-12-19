@@ -246,6 +246,35 @@ class FindingsDto(Dto):
     latest: dict[str, Any] | None
 
 
+
+# ---- permission checks (validation/domain/permissions.py) ---------------------------------------------------------
+
+class PermissionVerdictDto(Dto):
+    edge: str | None                  # the edge's id in the current graph; None when a new scan dropped it
+    source: str
+    target: str
+    kind: str
+    verdict: str                      # allowed | denied | unknown
+    subject: str
+    asked: list[str]
+    reason: str
+
+
+class PermissionCheckDto(Dto):
+    id: str
+    at: Timestamp
+    by: str
+    context: str
+    applies: bool                     # False once a newer scan replaced the graph it checked
+    counts: dict[str, int]
+    skipped: dict[str, int]
+    verdicts: list[PermissionVerdictDto]
+
+
+class PermissionChecksDto(Dto):
+    available: bool                   # the project names a cluster to ask
+    latest: PermissionCheckDto | None
+
 # ---- detail panels ----------------------------------------------------------------------------------------
 
 class PathRefDto(Dto):

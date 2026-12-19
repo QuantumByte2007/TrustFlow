@@ -197,3 +197,16 @@ export interface SessionResult {
   operator: string; startedBy: string; approvedBy: string | null; sessionState: SessionState;
   edges: SessionEdgeMatch[];
 }
+
+export interface PermissionVerdict {
+  edge: string | null; source: string; target: string; kind: string;
+  verdict: "allowed" | "denied" | "unknown"; subject: string; asked: string[]; reason: string;
+}
+
+export interface PermissionCheck {
+  id: string; at: string; by: string; context: string; applies: boolean;
+  counts: Record<"allowed" | "denied" | "unknown", number>; skipped: Record<string, number>;
+  verdicts: PermissionVerdict[];
+}
+
+export interface PermissionChecks { available: boolean; latest: PermissionCheck | null }

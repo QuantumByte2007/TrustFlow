@@ -153,4 +153,31 @@ def load_project(root: str | Path) -> Project:
 __all__ = ["ValidationServices", "WorkspaceAuth", "load_workspace", "project_services", "workspace_auth",
            "validation_services", "is_validation_project", "list_runs", "load_connections", "load_playbook", "load_project",
            "load_snapshot", "load_team", "kube", "read_run", "sandbox_config", "save_snapshot", "snapshots", "workspace_files",
-           "write_run"]
+           "write_run", "permission_checks", "check_permissions"]
+
+
+# ---- permission checks (validation/domain/permissions.py) -----------------------------------------------------------
+
+def permission_checks(project):
+    """A project's saved permission checks: <project>/state/permission-checks/."""
+    from trustflow.validation.adapters.json_permission_checks import JsonPermissionChecks
+    return JsonPermissionChecks(Path(project.state) / "permission-checks")
+
+
+def check_permissions(project, snapshot, by: str):
+    """Ask the project's cluster about every permission edge of the snapshot, save the answers and return them.
+    Read-only: SubjectAccessReviews sent with the project's own kubectl context. Raises ValueError for a project
+    that names no cluster, RuntimeError when the cluster does not answer."""
+    from datetime import datetime, timezone
+
+    from trustflow.validation.adapters.kubectl_access_review import KubectlAccessReview
+    from trustflow.validation.api import run_check
+
+    if project.cluster is None:
+        raise ValueError(f"project {project.id} names no cluster (project.yaml: cluster.context)")
+    c = project.cluster
+    reviewer = KubectlAccessReview(c.context, str(c.kubeconfig) if c.kubeconfig else None)
+    now = datetime.now(timezone.utc)
+    check = run_check(snapshot, reviewer, check_id=f"pc-{now:%Y%m%dT%H%M%S%f}Z", by=by, context=c.context, now=now)
+    permission_checks(project).save(check)
+    return check

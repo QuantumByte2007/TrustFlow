@@ -61,9 +61,28 @@ class Workload:
     name: str
     service_account: str | None
 
+    scope: str | None = None        # an RBAC subject: where its binding applies ("*" for a ClusterRoleBinding)
+
     @property
     def node_id(self) -> str:
+        if self.kind in IDENTITIES:      # cluster-wide names, as KubeHound writes them, so the two merge
+            return f"k8s/{self.kind}/{self.name}"
         return f"k8s/{self.kind}/{self.namespace or '_cluster'}/{self.name}"
+
+
+IDENTITIES = ("User", "Group")
+
+
+def _binding_scope(rid: str) -> str | None:
+    """An RBAC result's id chains subject, role and binding: '.../<ns>/RoleBinding/<name>' or '.../ClusterRoleBinding/
+    <name>'. Returns the namespace the binding grants in, "*" for every namespace, None for a plain resource."""
+    parts = rid.split("/")
+    if "ClusterRoleBinding" in parts:
+        return "*"
+    if "RoleBinding" in parts:
+        i = parts.index("RoleBinding")
+        return parts[i - 1] or None
+    return None
 
 
 def _parse_resource_id(rid: str) -> tuple[str, str, str]:
@@ -78,8 +97,11 @@ def _workload(rid: str, obj: dict | None) -> Workload:
     ns, kind, name = _parse_resource_id(rid)
     sa = None
     if obj:
-        md = obj.get("metadata", {})
-        kind, name, ns = obj.get("kind", kind), md.get("name", name), md.get("namespace", ns)
+        md = obj.get("metadata") or {}
+        # an RBAC subject has no metadata: kind, name and namespace sit at the top of the object
+        kind = obj.get("kind", kind)
+        name = md.get("name") or obj.get("name") or name
+        ns = md.get("namespace") or obj.get("namespace") or ("" if "metadata" not in obj else ns)
         spec = obj.get("spec", {}) or {}
         pod_spec = spec.get("template", {}).get("spec", {}) if "template" in spec else spec
         if kind == "CronJob":
@@ -87,7 +109,7 @@ def _workload(rid: str, obj: dict | None) -> Workload:
         sa = pod_spec.get("serviceAccountName") or pod_spec.get("serviceAccount")
         if kind in ("Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob") and not sa:
             sa = "default"
-    return Workload(kind=kind, namespace=ns or "", name=name, service_account=sa)
+    return Workload(kind=kind, namespace=ns or "", name=name, service_account=sa, scope=_binding_scope(rid))
 
 
 def _paths(control: dict) -> list[str]:
@@ -138,8 +160,9 @@ def convert(report: dict, name: str | None = None) -> tuple[GraphSnapshot, dict]
             elif rule.target == "credential":
                 src, dst = me, node(f"k8s/Credential/{wl.namespace}/{wl.name}", "Credential", f"Credentials in {wl.kind} {wl.name}")
             elif rule.target == "secrets":
-                scope = wl.namespace or "*"
-                src, dst = me, node(f"k8s/Secret/{scope}/*", "Secret", f"Secrets in namespace {scope}")
+                scope = wl.scope or wl.namespace or "*"
+                src, dst = me, node(f"k8s/Secret/{scope}/*", "Secret",
+                                    "Any Secret in the cluster" if scope == "*" else f"Secrets in namespace {scope}")
             elif rule.target == "from-internet":
                 src = node(INTERNET, "External", "Internet (anonymous)", EntryPoint(profile="internet", weight=1.0))
                 dst = me
@@ -148,6 +171,8 @@ def convert(report: dict, name: str | None = None) -> tuple[GraphSnapshot, dict]
                 dst = me
             key = (src.id, dst.id, rule.kind)
             evidence = [f"kubescape:{cid}:{rid}"] + _paths(control)
+            if rule.target == "secrets":     # the scope the permission check asks about (validation/permissions)
+                evidence.append(f"reads secrets in {'every namespace' if scope == '*' else scope}")
             if key in edges:
                 edges[key].evidence.extend(e for e in evidence if e not in edges[key].evidence)
                 continue

@@ -43,30 +43,31 @@ def apply_to_graph(graph: GraphSnapshot, rec: RunRecord) -> tuple[GraphSnapshot,
 
 @dataclass(frozen=True)
 class EdgeProof:
-    """A session detonated a technique of this edge's ATT&CK family, on a path its campaign set out to prove, and
-    the sandbox's pass condition said it held."""
+    """A test of one edge, made after the graph was collected: a validation session whose technique held on a
+    path its campaign set out to prove (validated), or the cluster's authorizer answering for the edge's own
+    identity (validated or refuted, validation/domain/permissions.py)."""
 
     edge: str
-    session: str
-    technique: str
     at: datetime
+    status: str = "validated"           # validated | refuted
+    evidence: str = ""
 
 
 def apply_proofs(graph: GraphSnapshot, proofs: list[EdgeProof]) -> tuple[GraphSnapshot, list[str]]:
-    """Return a new snapshot where each proven edge is validated, with the session as evidence. Only holds is a
-    proof: a blocked technique ran as the sandbox's account, not as the edge's workload, so it refutes nothing."""
+    """Return a new snapshot with each proof's status on its edge and the proof as evidence. When proofs of one
+    edge disagree, the latest wins, as with runs (rules.py). A blocked session technique is no proof at all: it
+    ran as the sandbox's account, not as the edge's identity."""
     if not proofs:
         return graph, []
     g = graph.model_copy(deep=True)
     by_id = {e.id: e for e in g.edges}
-    changes = []
+    before = {e.id: e.status for e in g.edges}
     for p in sorted(proofs, key=lambda p: p.at):
         e = by_id.get(p.edge)
         if e is None:
             continue
-        before = e.status
-        e.status = "validated"
-        e.evidence = list(dict.fromkeys([*e.evidence, f"session:{p.session}:{p.technique}"]))
-        if before != "validated":
-            changes.append(f"{p.edge} -> validated (session {p.session}, {p.technique})")
+        e.status = p.status
+        if p.evidence:
+            e.evidence = list(dict.fromkeys([*e.evidence, p.evidence]))
+    changes = [f"{eid} -> {e.status}" for eid, e in by_id.items() if e.status != before[eid]]
     return g, changes

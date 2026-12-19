@@ -54,6 +54,7 @@ cp lab/goat/declarations.yaml out/workspace/projects/goat/    # what is valuable
 ```bash
 trustflow project scan out/workspace goat                     # Kubescape from the sandbox image, offline
 trustflow project scan out/workspace goat --collectors kubescape kubehound   # + identity and RBAC paths
+trustflow project check out/workspace goat                    # again: ask the cluster about each permission edge
 trustflow project link out/workspace fixtures/safeops         # optional: a second project to compare
 trustflow serve --workspace out/workspace --port 5000
 ```
@@ -66,6 +67,11 @@ The scan runs Kubescape in a hardened container on the cluster's docker network,
 credentials written for that scan only, and keeps the previous `graph.yaml` in the project's `snapshots/`. The
 sandbox image must be built first ([sandbox/README.md](../sandbox/README.md)); or scan by hand and pass the
 report: `trustflow project scan out/workspace goat --report kubescape.json`.
+
+Each scan ends with a permission check: for every edge that stands for a permission (reading secrets, exec into
+pods, listing tokens...), the cluster's authorizer says whether that identity holds it, as a SubjectAccessReview.
+Allowed validates the edge, denied refutes it. Read-only; `--no-permission-check` skips it. On Goat all 219
+permission edges come back allowed, each with the binding that grants it (Findings, Permissions tab).
 
 On Windows, ports 6932-9280 may be reserved by Hyper-V; hence `--port 5000`.
 

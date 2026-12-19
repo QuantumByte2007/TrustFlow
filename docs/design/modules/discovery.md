@@ -94,6 +94,12 @@ merge:
 | a PermissionSet whose rules get or list secrets | `CAN_LIST_SECRETS` to `k8s/Secret/*/*` (Kubescape's edge kind); the namespace it covers is in the evidence |
 | Endpoint behind a Service (exposure 3) | `ENDPOINT_EXPLOIT` from `ANY_POD` to the workload, conditional (0.5) |
 
+Kubescape's RBAC results (C-0015) name their subject the same way: a service account keeps its namespace
+(`k8s/ServiceAccount/<ns>/<name>`), users and groups are cluster-wide (`k8s/User/<name>`, `k8s/Group/<name>`), and
+the secrets edge says where its binding applies (`reads secrets in <ns>` for a RoleBinding, `every namespace` for
+a ClusterRoleBinding). Before, a subject's id lost its namespace and the two collectors kept two nodes for one
+account; the permission check (validation) needs the namespace to name the account.
+
 ATT&CK ids come from each KubeHound edge (`attckTechniqueID`). On the Goat lab, KubeHound adds the paths
 Kubescape misses: `hunger-check-deployment -> big-monolith-sa -> every secret` (Goat's RBAC scenario).
 

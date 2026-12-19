@@ -23,9 +23,11 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
 
+from trustflow import bootstrap
+from trustflow.web.check_evidence import Overlays, PermissionEvidence
 from trustflow.web.projects import ProjectRuntime, Projects
-from trustflow.web.routers import (auth, campaigns, details, exposure, findings, governance, projects, sessions,
-                                   validation)
+from trustflow.web.routers import (auth, campaigns, details, exposure, findings, governance, permissions, projects,
+                                   sessions, validation)
 from trustflow.web.security import CookieSigner
 from trustflow.web.session_evidence import SessionEvidence
 from trustflow.web.terminal import TerminalHub
@@ -42,12 +44,13 @@ npm --prefix frontend run build</pre>
 EXPIRY_CHECK_SECONDS = 15
 
 
-PROJECT_ROUTERS = (exposure, details, governance, validation, findings, campaigns, sessions)
+PROJECT_ROUTERS = (exposure, details, governance, validation, findings, permissions, campaigns, sessions)
 
 
 def runtime(spec, validation=None, error: str | None = None) -> ProjectRuntime:
     """A project as the server holds it: its files (loaded on first use), its sessions and its terminal hub."""
-    overlay = SessionEvidence(validation) if validation else None
+    overlay = Overlays([SessionEvidence(validation) if validation else None,
+                        PermissionEvidence(bootstrap.permission_checks(spec)) if spec.cluster else None]) or None
 
     def files():
         return ProjectFiles(spec.graph, spec.connections, spec.snapshots, overlay=overlay)
