@@ -7,7 +7,8 @@
         "tool.output",
         "tool.finished",
         "tool.denied",
-        "agent.note"
+        "agent.note",
+        "finding"
       ],
       "title": "EventType",
       "type": "string"
